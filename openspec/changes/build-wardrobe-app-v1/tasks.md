@@ -2,9 +2,9 @@
 
 ## 1. Project setup and CI
 
-- [ ] 1.1 Create the Expo TypeScript app with Expo Router and the `app/`, `components/`, `domain/`, `data/`, `services/` layout; verify `npx expo start` launches and a placeholder screen renders
-- [ ] 1.2 Enable TypeScript strict, ESLint (with a kebab-case file name rule) and Prettier; verify `npm run typecheck` and `npm run lint` pass
-- [ ] 1.3 Set up Jest and React Native Testing Library with coverage thresholds (90% `domain/`, 80% `services/` and `data/`); verify `npm test -- --coverage` runs and fails when a threshold is not met
+- [x] 1.1 Create the Expo TypeScript app with Expo Router and the `app/`, `components/`, `domain/`, `data/`, `services/` layout; verify `npx expo start` launches and a placeholder screen renders
+- [x] 1.2 Enable TypeScript strict, ESLint (with a kebab-case file name rule) and Prettier; verify `npm run typecheck` and `npm run lint` pass
+- [x] 1.3 Set up Jest and React Native Testing Library with coverage thresholds (90% `domain/`, 80% `services/` and `data/`); verify `npm test -- --coverage` runs and fails when a threshold is not met
 - [ ] 1.4 Add a GitHub Actions workflow running typecheck, lint and tests with coverage on every pull request; verify it runs green on a test branch
 - [ ] 1.5 Add `eas.json` and an EAS Build workflow triggered by version tags, with manual store submission documented in README; verify a preview build starts
 
