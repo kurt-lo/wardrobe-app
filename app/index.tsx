@@ -1,16 +1,13 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
-export default function HomeScreen() {
+import { ClosetList } from '@/components/closet-list';
+
+export default function ClosetScreen() {
+  const router = useRouter();
   return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Wardrobe
-      </Text>
-    </View>
+    <ClosetList
+      onAdd={() => router.push('/item/new')}
+      onOpen={(id) => router.push({ pathname: '/item/[id]', params: { id } })}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 24, fontWeight: '600' },
-});

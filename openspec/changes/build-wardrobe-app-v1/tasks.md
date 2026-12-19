@@ -16,24 +16,24 @@
 
 ## 3. Closet items
 
-- [ ] 3.1 Implement the item form with required name, category and color and optional season, tags, brand, size, formality, status (active, in laundry, damaged, retired) and notes; verify tests for the "Item attributes" scenarios pass
-- [ ] 3.2 Implement the fixed weather tags (waterproof, suede, warm) as a separate selector and column; verify tests for the "Weather tags" scenarios pass
-- [ ] 3.3 Implement the damaged and retired behavior (filters, default list visibility, return to active); verify tests for the "Damaged and retired are distinct" scenarios pass
-- [ ] 3.4 Implement photo capture and library picking with permission-denied handling, 1600 px downscale and 300 px thumbnails; verify tests for the "Item photos" and "Photo storage size" scenarios pass
-- [ ] 3.5 Implement the closet list with search and filters, thumbnails and offline operation; verify tests for the "Browse, search and filter" and "Offline add and edit" scenarios pass
-- [ ] 3.6 Implement edit, status change and confirmed delete that removes the photo; verify tests for the "Edit, retire and delete items" scenarios pass
+- [x] 3.1 Implement the item form with required name, category and color and optional season, tags, brand, size, formality, status (active, in laundry, damaged, retired) and notes; verify tests for the "Item attributes" scenarios pass
+- [x] 3.2 Implement the fixed weather tags (waterproof, suede, warm) as a separate selector and column; verify tests for the "Weather tags" scenarios pass
+- [x] 3.3 Implement the damaged and retired behavior (filters, default list visibility, return to active); verify tests for the "Damaged and retired are distinct" scenarios pass
+- [x] 3.4 Implement photo capture and library picking with permission-denied handling, 1600 px downscale and 300 px thumbnails; verify tests for the "Item photos" and "Photo storage size" scenarios pass
+- [x] 3.5 Implement the closet list with search and filters, thumbnails and offline operation; verify tests for the "Browse, search and filter" and "Offline add and edit" scenarios pass
+- [x] 3.6 Implement edit, status change and confirmed delete that removes the photo; verify tests for the "Edit, retire and delete items" scenarios pass
 
 ## 4. Rule engine
 
-- [ ] 4.1 Implement slot generation, eligibility and per-slot pruning in `domain/`; verify fixture tests for the "Outfit slots" and "Only eligible items" scenarios pass
-- [ ] 4.2 Implement formality ordering and occasion matching; verify tests for the "Formality matching" scenarios pass
-- [ ] 4.3 Implement weather rules with named constants in one module and an injected `WeatherThresholds` parameter; verify one test per weather scenario passes in "Cold weather rules", "Hot weather rules", "Rain rules" and "Missing weather" (cold, hot, warm item, rain waterproof, rain suede, dry, no weather data)
-- [ ] 4.4 Implement optional outerwear between the cold and hot thresholds and the threshold boundaries; verify tests for the "Optional outerwear in mild weather" scenarios pass
-- [ ] 4.5 Implement threshold settings with validation (cold below hot) and reset, storing °C; verify tests for the "Configurable temperature thresholds" scenarios pass
-- [ ] 4.6 Implement color classification and compatibility; verify tests for the "Color compatibility" scenarios pass
-- [ ] 4.7 Implement deterministic scoring with fixed weights, id tie-break and an injected date; verify tests for the "Deterministic scoring" scenarios pass, including identical results on repeated runs
-- [ ] 4.8 Implement the `no_valid_outfit` result naming the missing category; verify tests for the "No valid outfit" scenarios pass
-- [ ] 4.9 Verify a performance test returns suggestions within 300 ms for 500 active items and that the engine runs with no network, covering the "Offline operation" and "Suggestion speed" scenarios
+- [x] 4.1 Implement slot generation, eligibility and per-slot pruning in `domain/`; verify fixture tests for the "Outfit slots" and "Only eligible items" scenarios pass
+- [x] 4.2 Implement formality ordering and occasion matching; verify tests for the "Formality matching" scenarios pass
+- [x] 4.3 Implement weather rules with named constants in one module and an injected `WeatherThresholds` parameter; verify one test per weather scenario passes in "Cold weather rules", "Hot weather rules", "Rain rules" and "Missing weather" (cold, hot, warm item, rain waterproof, rain suede, dry, no weather data)
+- [x] 4.4 Implement optional outerwear between the cold and hot thresholds and the threshold boundaries; verify tests for the "Optional outerwear in mild weather" scenarios pass
+- [x] 4.5 Implement threshold settings with validation (cold below hot) and reset, storing °C; verify tests for the "Configurable temperature thresholds" scenarios pass
+- [x] 4.6 Implement color classification and compatibility; verify tests for the "Color compatibility" scenarios pass
+- [x] 4.7 Implement deterministic scoring with fixed weights, id tie-break and an injected date; verify tests for the "Deterministic scoring" scenarios pass, including identical results on repeated runs
+- [x] 4.8 Implement the `no_valid_outfit` result naming the missing category; verify tests for the "No valid outfit" scenarios pass
+- [x] 4.9 Verify a performance test returns suggestions within 300 ms for 500 active items and that the engine runs with no network, covering the "Offline operation" and "Suggestion speed" scenarios
 
 ## 5. Outfit feedback and preference profile
 

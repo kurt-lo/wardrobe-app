@@ -29,6 +29,7 @@ const coverageThreshold = Object.fromEntries(
 
 module.exports = {
   preset: 'jest-expo',
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testMatch: ['<rootDir>/__tests__/**/*.test.{ts,tsx}'],
   collectCoverageFrom: [
     'app/**/*.{ts,tsx}',
@@ -36,6 +37,7 @@ module.exports = {
     'domain/**/*.{ts,tsx}',
     'data/**/*.{ts,tsx}',
     'services/**/*.{ts,tsx}',
+    'state/**/*.{ts,tsx}',
     '!**/*.d.ts',
   ],
   coverageThreshold,
