@@ -10,9 +10,9 @@
 
 ## 2. Data layer
 
-- [ ] 2.1 Implement the SQLite schema and numbered forward-only migrations for items, outfits, outfit items, ratings, settings, weather cache and AI usage, each with `user_id`; verify migration tests create the schema from empty and upgrade from a prior version
-- [ ] 2.2 Implement item, outfit, rating and settings repositories; verify repository tests cover create, read, update, delete and that outfit history survives item deletion
-- [ ] 2.3 Add a test per "Owner identifier on records" scenario; verify they pass
+- [x] 2.1 Implement the SQLite schema and numbered forward-only migrations for items, outfits, outfit items, ratings, settings, weather cache and AI usage, each with `user_id`; verify migration tests create the schema from empty and upgrade from a prior version
+- [x] 2.2 Implement item, outfit, rating and settings repositories; verify repository tests cover create, read, update, delete and that outfit history survives item deletion
+- [x] 2.3 Add a test per "Owner identifier on records" scenario; verify they pass
 
 ## 3. Closet items
 
