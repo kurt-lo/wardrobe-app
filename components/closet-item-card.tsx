@@ -1,8 +1,10 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Item } from '@/domain/closet-types';
 
 import { labelOf } from './labels';
+import { useMinTarget, useTheme } from './theme';
+import { Text } from './themed';
 
 interface ClosetItemCardProps {
   item: Item;
@@ -17,12 +19,14 @@ export function itemAccessibilityLabel(item: Item): string {
 }
 
 export function ClosetItemCard({ item, onPress }: ClosetItemCardProps) {
+  const theme = useTheme();
+  const minTarget = useMinTarget();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={itemAccessibilityLabel(item)}
       onPress={() => onPress(item.id)}
-      style={styles.card}
+      style={[styles.card, { minHeight: Math.max(72, minTarget) }]}
     >
       {item.thumbnailPath ? (
         // Lists load the 300 px thumbnail, never the full photo.
@@ -33,7 +37,7 @@ export function ClosetItemCard({ item, onPress }: ClosetItemCardProps) {
           accessible={false}
         />
       ) : (
-        <View style={[styles.thumbnail, styles.placeholder]} />
+        <View style={[styles.thumbnail, { backgroundColor: theme.surface }]} />
       )}
       <View style={styles.text}>
         <Text style={styles.name}>{item.name}</Text>
@@ -42,7 +46,7 @@ export function ClosetItemCard({ item, onPress }: ClosetItemCardProps) {
         </Text>
         {/* Status is spelled out, so it is not conveyed by color alone. */}
         {item.status !== 'active' ? (
-          <Text style={styles.status}>{labelOf(item.status)}</Text>
+          <Text style={[styles.status, { color: theme.warningText }]}>{labelOf(item.status)}</Text>
         ) : null}
       </View>
     </Pressable>
@@ -53,13 +57,11 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 72,
     paddingVertical: 8,
     paddingHorizontal: 16,
   },
   thumbnail: { width: 56, height: 56, borderRadius: 8 },
-  placeholder: { backgroundColor: '#e8e8e8' },
   text: { marginLeft: 12, flex: 1 },
   name: { fontSize: 16, fontWeight: '600' },
-  status: { fontWeight: '600', color: '#8a4b00' },
+  status: { fontWeight: '600' },
 });

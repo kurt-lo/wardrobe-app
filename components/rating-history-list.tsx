@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import type { Rating } from '@/domain/closet-types';
 
 import { ActionButton } from './action-button';
 import { useFeedbackStore } from './app-context';
 import { labelOf } from './labels';
+import { Text } from './themed';
 
 function contextText(rating: Rating): string {
   const { temperatureC, rainProbability, occasion } = rating.context;

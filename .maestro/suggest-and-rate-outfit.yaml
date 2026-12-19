@@ -1,0 +1,42 @@
+# Generating and rating an outfit: suggest one from three items, log it as worn, find it in History.
+appId: com.wardrobe.app
+---
+- clearState
+- launchApp
+- runFlow:
+    file: subflows/add-item.yaml
+    env:
+      NAME: Blue tee
+      CATEGORY: Top
+      COLOR: blue
+- runFlow:
+    file: subflows/add-item.yaml
+    env:
+      NAME: Black jeans
+      CATEGORY: Bottom
+      COLOR: black
+- runFlow:
+    file: subflows/add-item.yaml
+    env:
+      NAME: Brown boots
+      CATEGORY: Shoes
+      COLOR: brown
+- tapOn: Suggest outfit
+# Location permission may be asked once. Weather is optional, so the outfit works either way.
+- runFlow:
+    when:
+      visible: Don't Allow
+    commands:
+      - tapOn: Don't Allow
+- runFlow:
+    when:
+      visible: Deny
+    commands:
+      - tapOn: Deny
+- tapOn: Suggest outfit
+- assertVisible: Suggested outfit
+- tapOn: Log as worn today
+- assertVisible: Logged as worn today.
+- back
+- tapOn: History
+- assertVisible: Worn.*

@@ -15,8 +15,15 @@ import {
   type SuggestedOutfit,
   type SuggestionResult,
 } from '@/domain/outfit-engine';
-import { buildProfile, NEUTRAL_PROFILE, type PreferenceProfile } from '@/domain/preference-profile';
+import {
+  buildProfile,
+  NEUTRAL_PROFILE,
+  profileSummaryText,
+  summarizeProfile,
+  type PreferenceProfile,
+} from '@/domain/preference-profile';
 import type { Weather } from '@/domain/weather-rules';
+import type { AiService, RankOutcome } from '@/services/ai-service';
 
 import type { ClosetState } from './closet-store';
 
@@ -30,6 +37,8 @@ export interface FeedbackDeps {
   now: () => Date;
   /** Current weather, or null when there is none. Supplied by the weather service. */
   getWeather: () => Promise<Weather | null>;
+  /** The optional AI ranking. Never blocks: it runs after the rule engine result is shown. */
+  ai: Pick<AiService, 'rank' | 'isEnabled'>;
 }
 
 export interface FeedbackState {
@@ -45,12 +54,20 @@ export interface FeedbackState {
   historyOutfits: Record<string, Outfit>;
   /** A short confirmation of the last action, for the screen to show. */
   notice: string | null;
+  /** The AI's one-sentence reason for an outfit, by outfit key. Empty without AI ranking. */
+  aiReasons: Record<string, string>;
+  /** Why the outfits did not come from the AI, when the user should know. */
+  aiNotice: string | null;
+  /** 'ranking' while an AI request is in flight. */
+  aiStatus: 'idle' | 'ranking';
 
   load(): Promise<void>;
+  /** Resolves when the AI request started by the latest `suggest` is finished. */
+  settleAi(): Promise<void>;
   /** Loads the outfits that ratings refer to, for the history view. */
   loadHistory(): Promise<void>;
   setOccasion(occasion: Occasion | null): void;
-  /** A fresh request: forgets earlier rejections. */
+  /** A fresh request: forgets earlier rejections. Resolves once the rule engine result is shown. */
   suggest(): Promise<void>;
   /** Saves the outfit as a favorite and records a liked rating for it, once. */
   saveFavorite(): Promise<void>;
@@ -64,10 +81,18 @@ export interface FeedbackState {
   getProfile(): PreferenceProfile;
 }
 
+const AI_UNAVAILABLE_NOTICE = 'AI was unavailable, so these outfits come from the rule engine.';
+const AI_CAP_NOTICE = 'The daily AI limit was reached, so these outfits come from the rule engine.';
+
 export const currentOutfit = (state: Pick<FeedbackState, 'result'>): SuggestedOutfit | null =>
   state.result?.kind === 'ok' ? state.result.outfits[0] : null;
 
 export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState> {
+  // Each fresh request gets a number. An AI answer for an older number arrives too late and is dropped.
+  let generation = 0;
+  // Outfit keys in the order the AI chose, applied to every later result until the next fresh request.
+  let aiOrder: string[] = [];
+  let aiTask: Promise<void> = Promise.resolve();
   let profileCache: {
     ratings: Rating[];
     items: Item[];
@@ -124,19 +149,59 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
       );
       const { occasion, weather, rejected } = get();
 
-      set({
-        result: suggestOutfits({
-          items: deps.closet.getState().items,
-          weather,
-          occasion,
-          season: null, // not decided yet: see the season note in the group 5 summary
-          thresholds,
-          now,
-          rejected,
-          recentWear: { windowDays, wornOutfitKeys },
-          profile: getProfile(),
-        }),
+      const suggested = suggestOutfits({
+        items: deps.closet.getState().items,
+        weather,
+        occasion,
+        season: null, // not decided yet: see the season note in the group 5 summary
+        thresholds,
+        now,
+        rejected,
+        recentWear: { windowDays, wornOutfitKeys },
+        profile: getProfile(),
       });
+      set({ result: orderByAi(suggested) });
+    };
+
+    /** Moves the outfits the AI ranked to the front, in its order. Others keep the rule order. */
+    function orderByAi(result: SuggestionResult): SuggestionResult {
+      if (result.kind !== 'ok' || aiOrder.length === 0) return result;
+      const position = new Map(aiOrder.map((key, index) => [key, index]));
+      const outfits = [...result.outfits].sort(
+        (a, b) => (position.get(a.key) ?? aiOrder.length) - (position.get(b.key) ?? aiOrder.length),
+      );
+      return { ...result, outfits };
+    }
+
+    /** Asks the AI to rank the outfits on screen. Runs in the background and never throws. */
+    const rankWithAi = async (id: number) => {
+      const { result, weather, occasion } = get();
+      if (result?.kind !== 'ok') return;
+      let outcome: RankOutcome;
+      try {
+        outcome = await deps.ai.rank(
+          result.outfits,
+          { weather, occasion },
+          profileSummaryText(summarizeProfile(getProfile())),
+        );
+      } catch {
+        outcome = { status: 'failed', reason: 'error' };
+      }
+      if (id !== generation) return; // the user asked again, and that request owns the state
+
+      if (outcome.status === 'ranked') {
+        aiOrder = outcome.outfits.map((outfit) => outfit.key);
+        set({
+          aiReasons: outcome.reasons,
+          aiNotice: null,
+          result: orderByAi(get().result ?? result),
+        });
+      } else if (outcome.status === 'skipped') {
+        set({ aiNotice: outcome.reason === 'cap_reached' ? AI_CAP_NOTICE : null });
+      } else {
+        set({ aiNotice: AI_UNAVAILABLE_NOTICE });
+      }
+      set({ aiStatus: 'idle' });
     };
 
     /** Stores the outfit on screen (once, however many actions are taken on it). */
@@ -174,8 +239,12 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
       favorites: [],
       historyOutfits: {},
       notice: null,
+      aiReasons: {},
+      aiNotice: null,
+      aiStatus: 'idle',
 
       load: refresh,
+      settleAi: () => aiTask,
 
       async loadHistory() {
         await refresh();
@@ -188,8 +257,31 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
       setOccasion: (occasion) => set({ occasion }),
 
       async suggest() {
-        set({ rejected: new Set(), notice: null, weather: await deps.getWeather() });
+        generation += 1;
+        const id = generation;
+        aiOrder = [];
+        set({
+          rejected: new Set(),
+          notice: null,
+          aiReasons: {},
+          aiNotice: null,
+          aiStatus: 'idle',
+          weather: await deps.getWeather(),
+        });
+        if (id !== generation) return; // a newer request started while the weather was loading
         await regenerate();
+        // Not awaited: the rule engine result is already on screen and the AI only reorders it.
+        let aiIsOn = false;
+        try {
+          aiIsOn = await deps.ai.isEnabled();
+        } catch {
+          // The key store could not be read: say so, rather than silently going without AI.
+          if (id === generation) set({ aiNotice: AI_UNAVAILABLE_NOTICE });
+        }
+        if (aiIsOn && id === generation) {
+          set({ aiStatus: 'ranking' });
+          aiTask = rankWithAi(id);
+        }
       },
 
       async saveFavorite() {

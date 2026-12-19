@@ -1,44 +1,56 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { useMinTarget, useTheme } from './theme';
+import { Text } from './themed';
 
 interface ActionButtonProps {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'danger';
+  /** Dimmed and ignores presses. Say why next to the button, not only by dimming it. */
+  disabled?: boolean;
 }
 
-export function ActionButton({ label, onPress, variant = 'primary' }: ActionButtonProps) {
+export function ActionButton({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+}: ActionButtonProps) {
+  const theme = useTheme();
+  const minTarget = useMinTarget();
+  const filled = variant !== 'secondary';
+  const fill = variant === 'danger' ? theme.danger : theme.accent;
+  const textColor =
+    variant === 'danger' ? theme.onDanger : variant === 'primary' ? theme.onAccent : theme.accent;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.button, variantStyles[variant]]}
+      style={[
+        styles.button,
+        { minHeight: minTarget, minWidth: minTarget },
+        filled ? { backgroundColor: fill } : { borderWidth: 1, borderColor: theme.accent },
+        disabled ? styles.disabled : null,
+      ]}
     >
-      <Text
-        style={[styles.text, variant === 'primary' || variant === 'danger' ? styles.light : null]}
-      >
-        {label}
-      </Text>
+      <Text style={[styles.text, { color: textColor }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  // The button grows with the text, so a large system text size wraps instead of clipping.
   button: {
-    minHeight: 44,
-    minWidth: 44,
     paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
   },
-  text: { fontSize: 16, fontWeight: '600', color: '#1f3a5f' },
-  light: { color: '#ffffff' },
-});
-
-const variantStyles = StyleSheet.create({
-  primary: { backgroundColor: '#1f3a5f' },
-  secondary: { borderWidth: 1, borderColor: '#1f3a5f' },
-  danger: { backgroundColor: '#b00020' },
+  text: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  disabled: { opacity: 0.45 },
 });

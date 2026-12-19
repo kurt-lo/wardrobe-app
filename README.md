@@ -1,11 +1,99 @@
 # wardrobe-app
 
+A personal, single-user wardrobe app for iOS and Android, built with React Native and Expo. It
+catalogs your closet and suggests outfits with an offline rule engine. Optional cloud AI can rank
+the suggestions and describe a photo, but the app is fully usable without it and without a network.
+
+Planning lives in `openspec/`. Read the active change (`openspec/changes/build-wardrobe-app-v1/`)
+before building.
+
+## Development setup
+
+You need Node.js 24 (see `.nvmrc`; `nvm use` picks it up) and npm.
+
+```bash
+npm ci              # install exactly what package-lock.json says
+npm start           # start the Expo dev server, then press i (iOS) or a (Android)
+```
+
+Running on a simulator or emulator needs Xcode (macOS only) or Android Studio. The camera,
+location, secure storage and share sheet need a real device or a simulator that provides them.
+
+Useful scripts:
+
+| Command                  | What it does                                 |
+| ------------------------ | -------------------------------------------- |
+| `npm run typecheck`      | Strict TypeScript check (`tsc --noEmit`)     |
+| `npm run lint`           | ESLint                                       |
+| `npm run format`         | Format everything with Prettier              |
+| `npm run format:check`   | Fail if anything is not formatted            |
+| `npm test`               | Run all tests                                |
+| `npm test -- --coverage` | Run all tests and enforce the coverage gates |
+
+Before opening a pull request, run typecheck, lint, format check and tests with coverage. CI runs
+the same four checks.
+
+## Project layout
+
+Strict TypeScript, Expo Router, `expo-sqlite`, Zustand and `expo-secure-store`.
+
+| Folder        | Contents                                                                     |
+| ------------- | ---------------------------------------------------------------------------- |
+| `domain/`     | Pure TypeScript: rule engine, scoring, preference profile. No React or Expo. |
+| `data/`       | SQLite repositories and numbered, forward-only migrations.                   |
+| `services/`   | Weather, AI provider, export and secure storage, behind interfaces.          |
+| `state/`      | Zustand stores that connect the screens to data and services.                |
+| `app/`        | Screens (Expo Router).                                                       |
+| `components/` | UI building blocks.                                                          |
+| `.maestro/`   | End-to-end flows.                                                            |
+| `docs/`       | Performance measurements and the release checklist.                          |
+
+Dependencies point inward only: UI to services and data to domain. `domain/` never imports from
+the other folders, and never touches the network.
+
+## Naming
+
+- Files: kebab-case, for example `closet-item-card.tsx`. Expo Router files in `app/` follow the router's rules.
+- Components and types: PascalCase. Variables and functions: camelCase.
+- Constants: UPPER_SNAKE_CASE. Database columns: snake_case.
+- Text on screen uses `Text` from `components/themed.tsx`, never React Native's, so it follows light
+  and dark appearance. Lint enforces this. Colors come from `domain/theme.ts`, not from hex values.
+
+## Testing rules
+
+- Jest and React Native Testing Library. The rule engine is tested with fixtures.
+- **Tests never use the network.** The AI provider, the weather service and the device (location,
+  files, sharing, network status) are replaced by fakes in every test.
+- Every spec scenario maps to at least one test, with the scenario name in its title.
+- A bug fix starts with a failing test.
+- Coverage gates: 90% on `domain/`, 80% on `services/` and `data/`. `npm test -- --coverage` fails below them.
+- The 55 fps list-scrolling target is a manual device check in the release checklist, not an automated test.
+
+### End-to-end flows (Maestro)
+
+The flows in `.maestro/` cover adding an item, suggesting and rating an outfit, and exporting. They
+drive a real app, so they are not part of `npm test` or CI.
+
+1. Install [Maestro](https://maestro.mobile.dev/getting-started/installing-maestro).
+2. Install the app on a booted iOS simulator or Android emulator: `npx expo run:ios` or `npx expo run:android`.
+3. Run `maestro test .maestro`. Each flow clears the app's data first, so use a test device.
+
+## Privacy rules
+
+- AI requests carry item metadata only (category, color, season, tags, formality). Never photos,
+  names, notes or brands.
+- A photo is sent to the AI only when the user taps Analyze photo, after the first-use third-party notice.
+- The AI key lives in secure storage only. Never put it in SQLite, logs or exports.
+- Every record carries a `user_id`.
+
 ## Release process
 
 - Every pull request runs typecheck, lint, format check and tests with coverage in GitHub Actions
   (`.github/workflows/ci.yml`). A failure blocks merging.
-- Pushing a version tag (for example `v1.0.0`) starts an EAS Build for iOS and Android
-  (`.github/workflows/eas-build.yml`). It needs an `EXPO_TOKEN` repository secret.
+- Pushing a version tag (for example `v1.0.0`) starts an EAS Build for iOS and Android with the
+  `production` profile (`.github/workflows/eas-build.yml`). It needs an `EXPO_TOKEN` repository secret.
 - A preview build can be started by hand with `npx eas-cli build --platform all --profile preview`.
+- Before tagging, work through `docs/release-checklist.md` on a physical device and record the
+  performance results in `docs/performance.md`.
 - **Store submission is manual.** Nothing is submitted automatically. Download the finished build
   from EAS and upload it to App Store Connect and the Google Play Console yourself.

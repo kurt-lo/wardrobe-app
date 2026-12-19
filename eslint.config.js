@@ -23,6 +23,25 @@ module.exports = [
     rules: { '@typescript-eslint/no-explicit-any': 'error' },
   },
   {
+    // React Native's Text is black in both appearances. components/themed.tsx wraps it in the theme.
+    files: ['components/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+    ignores: ['components/themed.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Text'],
+              message: "Use Text from './themed' so text follows light and dark appearance.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['*.config.js'],
     languageOptions: {
       sourceType: 'commonjs',

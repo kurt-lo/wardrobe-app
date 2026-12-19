@@ -1,0 +1,16 @@
+# Adds one item. Inputs: NAME, CATEGORY (Top, Bottom or Shoes) and COLOR.
+appId: com.wardrobe.app
+---
+- tapOn: Add item
+- tapOn:
+    id: field-name
+- inputText: ${NAME}
+- tapOn: ${CATEGORY}
+- tapOn:
+    id: field-color
+- inputText: ${COLOR}
+- hideKeyboard
+- scrollUntilVisible:
+    element: Save item
+- tapOn: Save item
+- assertVisible: ${NAME}.*

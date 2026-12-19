@@ -1,0 +1,14 @@
+# Adding an item: it appears in the closet with its name, category and color.
+appId: com.wardrobe.app
+---
+- clearState
+- launchApp
+- assertVisible: Your closet is empty. Add your first item.
+- runFlow:
+    file: subflows/add-item.yaml
+    env:
+      NAME: Blue tee
+      CATEGORY: Top
+      COLOR: blue
+- assertVisible: Blue tee
+- assertVisible: Top · blue
