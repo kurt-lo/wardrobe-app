@@ -1,0 +1,35 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Product: personal, single-user wardrobe app for iOS and Android (React Native, Expo).
+  Data stays on the device; no backend, accounts or cloud backup in v1. Running cost near zero.
+  Stack: strict TypeScript, Expo Router, expo-sqlite, Zustand, expo-secure-store.
+  Layers: domain/ (pure TypeScript, no React or Expo imports), data/, services/, app/, components/.
+  Privacy: AI requests carry item metadata only (category, color, season, tags, formality), never
+  photos, names, notes or brands. A photo is sent only when the user taps Analyze photo.
+  The rule engine must work fully offline and without AI.
+  Naming: kebab-case file names, PascalCase components and types, camelCase variables and functions,
+  snake_case database columns, UPPER_SNAKE_CASE constants.
+  Testing: Jest and React Native Testing Library. Mock the AI provider and the weather service in
+  every test; tests never use the network. Every spec scenario maps to at least one test with the
+  scenario name in its title. A bug fix starts with a failing test. Coverage gates: 90% on domain/,
+  80% on services/ and data/. Maestro end-to-end flows come after the core features work.
+  CI/CD: GitHub Actions runs typecheck, lint and tests with coverage on every pull request and blocks
+  merging on failure. EAS Build runs on version tags. Store submission is manual.
+
+rules:
+  specs:
+    - Name each scenario so it can be used as a test title
+    - Keep privacy limits (metadata only, explicit photo send) in the spec, not only in the design
+  design:
+    - Keep domain logic pure and name any threshold or weight as a constant in one module
+  tasks:
+    - Each task states how to verify it, and each group lands its own tests
+    - Tests for a scenario must reference the scenario name
+
+operations:
+  apply:
+    guidance:
+      - Write the failing test first for every bug fix and for every new scenario
+      - Run typecheck, lint and tests with coverage before marking a task done
