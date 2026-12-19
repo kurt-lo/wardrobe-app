@@ -16,12 +16,12 @@
 
 ## 3. Closet items
 
-- [ ] 3.1 Implement the item form with required name, category and color and optional season, tags, brand, size, formality, status (active, in laundry, damaged, retired) and notes; verify tests for the "Item attributes" scenarios pass
-- [ ] 3.2 Implement the fixed weather tags (waterproof, suede, warm) as a separate selector and column; verify tests for the "Weather tags" scenarios pass
-- [ ] 3.3 Implement the damaged and retired behavior (filters, default list visibility, return to active); verify tests for the "Damaged and retired are distinct" scenarios pass
-- [ ] 3.4 Implement photo capture and library picking with permission-denied handling, 1600 px downscale and 300 px thumbnails; verify tests for the "Item photos" and "Photo storage size" scenarios pass
-- [ ] 3.5 Implement the closet list with search and filters, thumbnails and offline operation; verify tests for the "Browse, search and filter" and "Offline add and edit" scenarios pass
-- [ ] 3.6 Implement edit, status change and confirmed delete that removes the photo; verify tests for the "Edit, retire and delete items" scenarios pass
+- [x] 3.1 Implement the item form with required name, category and color and optional season, tags, brand, size, formality, status (active, in laundry, damaged, retired) and notes; verify tests for the "Item attributes" scenarios pass
+- [x] 3.2 Implement the fixed weather tags (waterproof, suede, warm) as a separate selector and column; verify tests for the "Weather tags" scenarios pass
+- [x] 3.3 Implement the damaged and retired behavior (filters, default list visibility, return to active); verify tests for the "Damaged and retired are distinct" scenarios pass
+- [x] 3.4 Implement photo capture and library picking with permission-denied handling, 1600 px downscale and 300 px thumbnails; verify tests for the "Item photos" and "Photo storage size" scenarios pass
+- [x] 3.5 Implement the closet list with search and filters, thumbnails and offline operation; verify tests for the "Browse, search and filter" and "Offline add and edit" scenarios pass
+- [x] 3.6 Implement edit, status change and confirmed delete that removes the photo; verify tests for the "Edit, retire and delete items" scenarios pass
 
 ## 4. Rule engine
 

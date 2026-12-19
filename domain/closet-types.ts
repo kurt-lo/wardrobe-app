@@ -73,3 +73,20 @@ export interface Rating {
   ratedOn: string;
   createdAt: string;
 }
+
+/** Quick picks for the color field. The field itself accepts any text. */
+export const COMMON_COLORS = [
+  'black',
+  'white',
+  'gray',
+  'beige',
+  'navy',
+  'brown',
+  'red',
+  'blue',
+  'green',
+  'yellow',
+  'orange',
+  'pink',
+  'purple',
+] as const;

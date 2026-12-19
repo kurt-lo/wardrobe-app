@@ -1,5 +1,15 @@
 import { Stack } from 'expo-router';
 
+import { AppProviders } from '@/components/app-providers';
+
 export default function RootLayout() {
-  return <Stack />;
+  return (
+    <AppProviders>
+      <Stack>
+        <Stack.Screen name="index" options={{ title: 'Closet' }} />
+        <Stack.Screen name="item/new" options={{ title: 'Add item' }} />
+        <Stack.Screen name="item/[id]" options={{ title: 'Edit item' }} />
+      </Stack>
+    </AppProviders>
+  );
 }
