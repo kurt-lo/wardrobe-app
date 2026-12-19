@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { OCCASIONS } from '@/domain/formality';
 import { currentOutfit } from '@/state/feedback-store';
@@ -7,12 +7,19 @@ import { ActionButton } from './action-button';
 import { useFeedbackStore } from './app-context';
 import { ChipGroup } from './choice-chips';
 import { labelOf } from './labels';
+import { WeatherStatus } from './weather-status';
+import { useTheme } from './theme';
+import { Text } from './themed';
 
 export function OutfitSuggestion() {
+  const theme = useTheme();
   const occasion = useFeedbackStore((state) => state.occasion);
   const result = useFeedbackStore((state) => state.result);
   const shown = useFeedbackStore(currentOutfit);
   const notice = useFeedbackStore((state) => state.notice);
+  const aiStatus = useFeedbackStore((state) => state.aiStatus);
+  const aiNotice = useFeedbackStore((state) => state.aiNotice);
+  const aiReasons = useFeedbackStore((state) => state.aiReasons);
   const setOccasion = useFeedbackStore((state) => state.setOccasion);
   const suggest = useFeedbackStore((state) => state.suggest);
   const saveFavorite = useFeedbackStore((state) => state.saveFavorite);
@@ -28,13 +35,22 @@ export function OutfitSuggestion() {
         onToggle={(value) => setOccasion(occasion === value ? null : value)}
       />
       <ActionButton label="Suggest outfit" onPress={suggest} />
+      <WeatherStatus onCityChosen={suggest} />
+      {aiStatus === 'ranking' ? (
+        <Text style={styles.note}>Asking AI to rank these outfits...</Text>
+      ) : null}
+      {aiNotice ? (
+        <Text accessibilityRole="alert" style={styles.note}>
+          {aiNotice}
+        </Text>
+      ) : null}
 
       {result === null ? (
         <Text style={styles.hint}>Choose an occasion if you like, then ask for an outfit.</Text>
       ) : null}
 
       {result?.kind === 'no_valid_outfit' ? (
-        <Text accessibilityRole="alert" style={styles.problem}>
+        <Text accessibilityRole="alert" style={[styles.problem, { color: theme.dangerText }]}>
           {result.message}
         </Text>
       ) : null}
@@ -46,7 +62,9 @@ export function OutfitSuggestion() {
               {item.name} · {labelOf(item.category)} · {item.color}
             </Text>
           ))}
-          {!result.weatherUsed ? <Text style={styles.note}>Weather was not used.</Text> : null}
+          {aiReasons[shown.key] ? (
+            <Text style={styles.note}>{`AI note: ${aiReasons[shown.key]}`}</Text>
+          ) : null}
           {shown.includesRecentlyWorn ? (
             <Text style={styles.note}>Includes something you wore recently.</Text>
           ) : null}
@@ -70,7 +88,7 @@ export function OutfitSuggestion() {
 const styles = StyleSheet.create({
   content: { padding: 16 },
   hint: { marginTop: 12 },
-  problem: { marginTop: 12, color: '#b00020', fontWeight: '600' },
+  problem: { marginTop: 12, fontWeight: '600' },
   outfit: { marginTop: 16 },
   item: { fontSize: 16, marginBottom: 6 },
   note: { marginTop: 6, fontStyle: 'italic' },

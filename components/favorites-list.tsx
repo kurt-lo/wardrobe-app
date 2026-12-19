@@ -1,9 +1,10 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import type { Outfit } from '@/domain/closet-types';
 
 import { ActionButton } from './action-button';
 import { useFeedbackStore } from './app-context';
+import { Text } from './themed';
 
 const namesOf = (outfit: Outfit) => outfit.items.map((item) => item.name).join(', ');
 

@@ -1,6 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { labelOf } from './labels';
+import { useMinTarget, useTheme } from './theme';
+import { Text } from './themed';
 
 interface ChipGroupProps<T extends string> {
   /** Names the group for screen readers and is shown above the chips. */
@@ -19,6 +21,8 @@ export function ChipGroup<T extends string>({
   onToggle,
   error,
 }: ChipGroupProps<T>) {
+  const theme = useTheme();
+  const minTarget = useMinTarget();
   return (
     <View style={styles.group} accessibilityLabel={label}>
       <Text style={styles.label}>{label}</Text>
@@ -36,10 +40,19 @@ export function ChipGroup<T extends string>({
               accessibilityLabel={labelOf(option)}
               accessibilityState={{ selected: isSelected }}
               onPress={() => onToggle(option)}
-              style={[styles.chip, isSelected && styles.chipSelected]}
+              style={[
+                styles.chip,
+                { minHeight: minTarget, minWidth: minTarget, borderColor: theme.border },
+                isSelected && { backgroundColor: theme.accent, borderColor: theme.accent },
+              ]}
             >
               {/* The check mark means selection is not conveyed by color alone. */}
-              <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+              <Text
+                style={[
+                  styles.chipText,
+                  isSelected && { color: theme.onAccent, fontWeight: '600' },
+                ]}
+              >
                 {isSelected ? '✓ ' : ''}
                 {labelOf(option)}
               </Text>
@@ -48,7 +61,7 @@ export function ChipGroup<T extends string>({
         })}
       </ScrollView>
       {error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
+        <Text accessibilityRole="alert" style={[styles.error, { color: theme.dangerText }]}>
           {error}
         </Text>
       ) : null}
@@ -60,18 +73,14 @@ const styles = StyleSheet.create({
   group: { marginBottom: 12 },
   label: { fontSize: 14, fontWeight: '600', marginBottom: 6 },
   chip: {
-    minHeight: 44,
-    minWidth: 44,
     paddingHorizontal: 14,
+    paddingVertical: 8,
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#767676',
     marginRight: 8,
   },
-  chipSelected: { backgroundColor: '#1f3a5f', borderColor: '#1f3a5f' },
-  chipText: { fontSize: 15, color: '#1a1a1a' },
-  chipTextSelected: { color: '#ffffff', fontWeight: '600' },
-  error: { color: '#b00020', marginTop: 4 },
+  chipText: { fontSize: 15 },
+  error: { marginTop: 4 },
 });

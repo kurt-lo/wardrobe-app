@@ -1,0 +1,5 @@
+# Maestro end-to-end flows. Run them against a build with a clean install.
+#   maestro test .maestro
+# Flows in subflows/ are building blocks and are not run on their own.
+flows:
+  - '*.yaml'

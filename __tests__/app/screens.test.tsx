@@ -6,6 +6,7 @@ import NewItemScreen from '@/app/item/new';
 import FavoritesScreen from '@/app/favorites';
 import HistoryScreen from '@/app/history';
 import OutfitScreen from '@/app/outfit';
+import SettingsScreen from '@/app/settings';
 import { EMPTY_ITEM_FORM } from '@/domain/item-form';
 
 import { renderWithApp } from '../helpers/render-app';
@@ -68,7 +69,7 @@ describe('closet screens', () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  it('the closet screen reaches the outfit, favorites and history screens', async () => {
+  it('the closet screen reaches the outfit, favorites, history and settings screens', async () => {
     await renderWithApp(<ClosetScreen />, await createTestApp());
 
     await fireEvent.press(screen.getByRole('button', { name: 'Suggest outfit' }));
@@ -77,6 +78,15 @@ describe('closet screens', () => {
     expect(mockRouter.push).toHaveBeenLastCalledWith('/favorites');
     await fireEvent.press(screen.getByRole('button', { name: 'History' }));
     expect(mockRouter.push).toHaveBeenLastCalledWith('/history');
+    await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/settings');
+  });
+
+  it('the settings screen shows where weather comes from and lets the city be changed', async () => {
+    await renderWithApp(<SettingsScreen />, await createTestApp());
+
+    expect(screen.getByText('Weather uses your device location.')).toBeTruthy();
+    expect(screen.getByLabelText('Search for a city')).toBeTruthy();
   });
 
   it('the outfit, favorites and history screens render their content', async () => {

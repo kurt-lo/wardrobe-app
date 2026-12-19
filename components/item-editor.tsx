@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
+import { applySuggestionToForm } from '@/domain/photo-analysis';
 import {
   EMPTY_ITEM_FORM,
   itemToFormValues,
@@ -10,8 +11,10 @@ import {
 import type { PhotoResult } from '@/services/photo-service';
 
 import { ActionButton } from './action-button';
+import { AnalyzePhoto } from './analyze-photo';
 import { useClosetStore, usePhotos } from './app-context';
 import { ItemForm } from './item-form';
+import { Text } from './themed';
 
 interface ItemEditorProps {
   /** Edits this item; omit to add a new one. */
@@ -133,6 +136,15 @@ export function ItemEditor({ itemId, onDone }: ItemEditorProps) {
         onChoosePhoto={async () => applyPhoto(await photos.choosePhoto())}
         onRemovePhoto={removePhoto}
         submitLabel={existing ? 'Save changes' : 'Save item'}
+        photoActions={
+          <AnalyzePhoto
+            photoPath={values.photoPath}
+            onSuggestion={(suggestion) => {
+              setValues((current) => applySuggestionToForm(current, suggestion));
+              setMissing([]);
+            }}
+          />
+        }
       />
       <View style={styles.actions}>
         <ActionButton label="Cancel" onPress={onDone} variant="secondary" />

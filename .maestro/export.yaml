@@ -1,0 +1,18 @@
+# Exporting: the Export button builds the archive and opens the share sheet.
+appId: com.wardrobe.app
+---
+- clearState
+- launchApp
+- runFlow:
+    file: subflows/add-item.yaml
+    env:
+      NAME: Blue tee
+      CATEGORY: Top
+      COLOR: blue
+- tapOn: Settings
+- assertVisible: Export your data
+- assertNotVisible: .*[Ii]mport.*
+- scrollUntilVisible:
+    element: Export
+- tapOn: Export
+- assertVisible: Export ready with 0 photos.

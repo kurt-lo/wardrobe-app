@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import {
@@ -26,6 +27,8 @@ interface ItemFormProps {
   onChoosePhoto: () => void;
   onRemovePhoto: () => void;
   submitLabel: string;
+  /** Extra actions for the photo, shown under it. */
+  photoActions?: ReactNode;
 }
 
 export function ItemForm({
@@ -38,6 +41,7 @@ export function ItemForm({
   onChoosePhoto,
   onRemovePhoto,
   submitLabel,
+  photoActions,
 }: ItemFormProps) {
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -48,6 +52,7 @@ export function ItemForm({
         onRemove={onRemovePhoto}
         message={photoMessage}
       />
+      {photoActions}
 
       <TextField
         label="Name"

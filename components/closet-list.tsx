@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { distinctColors, filterItems } from '@/domain/closet-filter';
 
@@ -7,6 +7,7 @@ import { ActionButton } from './action-button';
 import { useClosetStore } from './app-context';
 import { ClosetFilterBar } from './closet-filter-bar';
 import { ClosetItemCard } from './closet-item-card';
+import { Text } from './themed';
 
 interface ClosetListProps {
   onAdd: () => void;

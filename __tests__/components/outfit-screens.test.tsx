@@ -23,7 +23,7 @@ async function appWithCloset(options: TestAppOptions = {}, spareTop = true) {
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
 describe('Outfit actions (screen)', () => {
-  it('asks for an outfit and shows its items, noting that weather was not used', async () => {
+  it('asks for an outfit and shows its items, saying weather rules were skipped without weather', async () => {
     await renderWithApp(<OutfitSuggestion />, await appWithCloset());
 
     expect(screen.queryByLabelText('Suggested outfit')).toBeNull();
@@ -33,16 +33,17 @@ describe('Outfit actions (screen)', () => {
     expect(screen.getByText('Blue tee · Top · blue')).toBeTruthy();
     expect(screen.getByText('Black jeans · Bottom · black')).toBeTruthy();
     expect(screen.getByText('Brown boots · Shoes · brown')).toBeTruthy();
-    expect(screen.getByText('Weather was not used.')).toBeTruthy();
+    expect(screen.getByText('Weather is unavailable, so weather rules were skipped.')).toBeTruthy();
   });
 
-  it('does not say weather was not used when there is weather', async () => {
+  it('shows the weather that was used instead of saying it was skipped', async () => {
     const app = await appWithCloset({ weather: { temperatureC: 18, rainProbability: 0 } });
     await renderWithApp(<OutfitSuggestion />, app);
 
     await press('Suggest outfit');
 
-    expect(screen.queryByText('Weather was not used.')).toBeNull();
+    expect(screen.getByText('Weather: 18 °C · 0% rain')).toBeTruthy();
+    expect(screen.queryByText(/weather rules were skipped/)).toBeNull();
   });
 
   it('Save favorite: tapping Save to favorites confirms and adds it to favorites', async () => {
@@ -197,7 +198,12 @@ describe('Rating history view (screen)', () => {
 
 describe('Home navigation', () => {
   it('opens the outfit screen, favorites and history', async () => {
-    const handlers = { onSuggest: jest.fn(), onFavorites: jest.fn(), onHistory: jest.fn() };
+    const handlers = {
+      onSuggest: jest.fn(),
+      onFavorites: jest.fn(),
+      onHistory: jest.fn(),
+      onSettings: jest.fn(),
+    };
     await renderWithApp(<HomeNavigation {...handlers} />, await createTestApp());
 
     await press('Suggest outfit');

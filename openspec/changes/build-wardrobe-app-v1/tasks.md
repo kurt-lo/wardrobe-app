@@ -45,36 +45,36 @@
 
 ## 6. Weather
 
-- [ ] 6.1 Implement the Open-Meteo weather service behind an interface with device location and a mocked client in tests; verify tests for "Weather from device location" and "Only coordinates leave the device" pass
-- [ ] 6.2 Implement manual city search and persistence when location is denied, and the settings city change; verify tests for the "Manual city entry" scenarios pass
-- [ ] 6.3 Implement the weather cache with a 6-hour offline limit and age display; verify tests for the "Cached weather offline" scenarios pass
+- [x] 6.1 Implement the Open-Meteo weather service behind an interface with device location and a mocked client in tests; verify tests for "Weather from device location" and "Only coordinates leave the device" pass
+- [x] 6.2 Implement manual city search and persistence when location is denied, and the settings city change; verify tests for the "Manual city entry" scenarios pass
+- [x] 6.3 Implement the weather cache with a 6-hour offline limit and age display; verify tests for the "Cached weather offline" scenarios pass
 
 ## 7. AI assistance
 
-- [ ] 7.1 Implement the `AiProvider` interface, a first free-tier provider and a mock provider for tests; verify a test swaps providers without changing other code
-- [ ] 7.2 Implement the settings screen entry, storage and removal of the AI key in secure storage; verify tests for the "User-supplied AI key" scenarios pass and the key is absent from logs
-- [ ] 7.3 Implement the AI ranking flow with metadata-only requests, candidate-set validation and rule-engine fallback on error or timeout; verify tests for "AI outfit ranking", "Fallback on failure" and "AI is optional" pass
-- [ ] 7.4 Implement the daily call cap (default 10, configurable, local-day reset); verify tests for the "Daily call cap" scenarios pass
-- [ ] 7.5 Implement Analyze photo with the first-use third-party notice, manual skip, editable prefill, suggested weather tags limited to the fixed set, and the offline disabled state; verify tests for "Photo analysis on request" and "Photo analysis needs internet" pass
-- [ ] 7.6 Implement the 5 second AI timeout that keeps the rule engine result and never blocks user actions; verify tests for the "AI suggestion path timing" scenarios pass with a mocked slow provider
+- [x] 7.1 Implement the `AiProvider` interface, a first free-tier provider and a mock provider for tests; verify a test swaps providers without changing other code
+- [x] 7.2 Implement the settings screen entry, storage and removal of the AI key in secure storage; verify tests for the "User-supplied AI key" scenarios pass and the key is absent from logs
+- [x] 7.3 Implement the AI ranking flow with metadata-only requests, candidate-set validation and rule-engine fallback on error or timeout; verify tests for "AI outfit ranking", "Fallback on failure" and "AI is optional" pass
+- [x] 7.4 Implement the daily call cap (default 10, configurable, local-day reset); verify tests for the "Daily call cap" scenarios pass
+- [x] 7.5 Implement Analyze photo with the first-use third-party notice, manual skip, editable prefill, suggested weather tags limited to the fixed set, and the offline disabled state; verify tests for "Photo analysis on request" and "Photo analysis needs internet" pass
+- [x] 7.6 Implement the 5 second AI timeout that keeps the rule engine result and never blocks user actions; verify tests for the "AI suggestion path timing" scenarios pass with a mocked slow provider
 
 ## 8. Export
 
-- [ ] 8.1 Implement the zip export with versioned JSON and photos, excluding the AI key, and the share sheet; verify tests for "Manual export" and "Export format versioning" pass
-- [ ] 8.2 Implement the in-app export reminder with the 30-day, 10-item and 7-day dismissal rules; verify tests for the "Export reminders" scenarios pass
-- [ ] 8.3 Confirm settings contain no import option; verify the "Import is out of scope" test passes
+- [x] 8.1 Implement the zip export with versioned JSON and photos, excluding the AI key, and the share sheet; verify tests for "Manual export" and "Export format versioning" pass
+- [x] 8.2 Implement the in-app export reminder with the 30-day, 10-item and 7-day dismissal rules; verify tests for the "Export reminders" scenarios pass
+- [x] 8.3 Confirm settings contain no import option; verify the "Import is out of scope" test passes
 
 ## 9. Quality targets
 
-- [ ] 9.1 Add accessible labels, minimum touch targets, contrast and 200% text scaling support to all screens; verify tests for "Screen reader support", "Touch targets and contrast" and "Text scaling and color independence" pass
-- [ ] 9.2 Support reduced motion and light and dark appearance; verify the "Motion and appearance settings" test passes
+- [x] 9.1 Add accessible labels, minimum touch targets, contrast and 200% text scaling support to all screens; verify tests for "Screen reader support", "Touch targets and contrast" and "Text scaling and color independence" pass
+- [x] 9.2 Support reduced motion and light and dark appearance; verify the "Motion and appearance settings" test passes
 - [ ] 9.3 Measure cold start (2 s with 500 items) on a mid-range device; verify the measurement is recorded in docs/performance.md
 - [ ] 9.4 Write a release checklist with a manual 55 fps scroll check (1000 items, physical reference device) and run it once; verify the result is recorded in docs/performance.md
 
 ## 10. Integration and release
 
 - [ ] 10.1 Add Maestro flows for adding an item, generating and rating an outfit, and exporting; verify the flows pass on an iOS simulator and an Android emulator
-- [ ] 10.2 Verify end to end with the network off that the closet, rule-based outfits and wear logging all work, and with the AI cap reached that the app falls back to the rule engine
+- [x] 10.2 Verify end to end with the network off that the closet, rule-based outfits and wear logging all work, and with the AI cap reached that the app falls back to the rule engine
 - [ ] 10.3 Document development setup, naming, testing rules and the manual release process in README; verify the documented commands run as written
 
 ## Workflow follow-up

@@ -1,6 +1,8 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { ActionButton } from './action-button';
+import { useTheme } from './theme';
+import { Text } from './themed';
 
 interface PhotoFieldProps {
   thumbnailPath: string | null;
@@ -18,6 +20,7 @@ export function PhotoField({
   onRemove,
   message,
 }: PhotoFieldProps) {
+  const theme = useTheme();
   return (
     <View style={styles.container}>
       {thumbnailPath ? (
@@ -27,7 +30,7 @@ export function PhotoField({
           style={styles.preview}
         />
       ) : (
-        <View style={styles.placeholder}>
+        <View style={[styles.placeholder, { backgroundColor: theme.surface }]}>
           <Text>No photo</Text>
         </View>
       )}
@@ -52,6 +55,5 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#e8e8e8',
   },
 });
