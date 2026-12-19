@@ -7,6 +7,7 @@ import { migrate } from '@/data/migrations';
 import { createExpoPhotoPlatform } from '@/services/expo-photo-platform';
 import { createPhotoService } from '@/services/photo-service';
 import { createClosetStore } from '@/state/closet-store';
+import { createFeedbackStore } from '@/state/feedback-store';
 
 import { AppServicesProvider, type AppServices } from './app-context';
 
@@ -17,7 +18,17 @@ async function startApp(): Promise<AppServices> {
   const photos = createPhotoService(createExpoPhotoPlatform());
   const closet = createClosetStore({ items: repositories.items, photos });
   await closet.getState().load();
-  return { closet, photos };
+  const feedback = createFeedbackStore({
+    outfits: repositories.outfits,
+    ratings: repositories.ratings,
+    items: repositories.items,
+    settings: repositories.settings,
+    closet,
+    now: () => new Date(),
+    getWeather: async () => null, // the weather service arrives in a later task group
+  });
+  await feedback.getState().load();
+  return { closet, feedback, photos };
 }
 
 /** Opens the database, runs migrations and provides the app's services to the screens. */

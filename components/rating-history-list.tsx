@@ -1,0 +1,63 @@
+import { useEffect } from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+
+import type { Rating } from '@/domain/closet-types';
+
+import { ActionButton } from './action-button';
+import { useFeedbackStore } from './app-context';
+import { labelOf } from './labels';
+
+function contextText(rating: Rating): string {
+  const { temperatureC, rainProbability, occasion } = rating.context;
+  const parts: string[] = [];
+  if (temperatureC !== null) parts.push(`${temperatureC} °C`);
+  if (rainProbability !== null) parts.push(`${rainProbability}% rain`);
+  if (occasion) parts.push(occasion);
+  return parts.length > 0 ? parts.join(' · ') : 'No weather or occasion';
+}
+
+/** Past ratings and worn outfits, newest first, each with a delete button. */
+export function RatingHistoryList() {
+  const ratings = useFeedbackStore((state) => state.ratings);
+  const outfits = useFeedbackStore((state) => state.historyOutfits);
+  const loadHistory = useFeedbackStore((state) => state.loadHistory);
+  const deleteRating = useFeedbackStore((state) => state.deleteRating);
+
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
+
+  return (
+    <FlatList
+      data={ratings}
+      keyExtractor={(rating) => rating.id}
+      ListEmptyComponent={<Text style={styles.empty}>No ratings yet.</Text>}
+      renderItem={({ item: rating }) => {
+        const outfit = rating.outfitId ? outfits[rating.outfitId] : undefined;
+        const names = outfit
+          ? outfit.items.map((item) => item.name).join(', ')
+          : `${rating.itemIds.length} items`;
+        const title = `${labelOf(rating.value)} on ${rating.ratedOn}`;
+        return (
+          <View style={styles.row} accessibilityLabel={`${title}: ${names}`}>
+            <Text style={styles.title}>{title}</Text>
+            <Text>{names}</Text>
+            <Text style={styles.context}>{contextText(rating)}</Text>
+            <ActionButton
+              label={`Delete ${rating.value} rating from ${rating.ratedOn}: ${names}`}
+              onPress={() => deleteRating(rating.id)}
+              variant="secondary"
+            />
+          </View>
+        );
+      }}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  empty: { padding: 24, textAlign: 'center' },
+  row: { padding: 16 },
+  title: { fontSize: 16, fontWeight: '600' },
+  context: { marginBottom: 4 },
+});

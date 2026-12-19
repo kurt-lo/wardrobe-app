@@ -2,6 +2,8 @@ import { CATEGORIES, type Category, type Item, type Season } from './closet-type
 import { isEligibleForSuggestions } from './closet-filter';
 import { assessColors } from './color-rules';
 import { formalityFit, isFormalityConsistent, matchesOccasion, type Occasion } from './formality';
+import { scoreOutfit, type PreferenceProfile } from './preference-profile';
+import { isRecentlyWorn, recentWearPenalty } from './recent-wear';
 import {
   DEFAULT_THRESHOLDS,
   isItemBlockedByWeather,
@@ -47,6 +49,8 @@ export interface ScoreBreakdown {
 export interface SuggestedOutfit {
   /** Ordered by category: top, bottom, dress, outerwear, shoes, accessory. */
   items: Item[];
+  /** True when an item was worn within the recent-wear window, or the outfit itself was. */
+  includesRecentlyWorn: boolean;
   /** Sorted item ids joined with '|'. Identifies the outfit, for example to remember a rejection. */
   key: string;
   score: number;
@@ -92,10 +96,14 @@ export interface EngineInput {
   rejected?: ReadonlySet<string>;
   limit?: number;
   pruneTopN?: number;
-  /** Recent-wear score part (zero or negative). Defaults to none. */
-  recentWearScore?: (items: readonly Item[], now: Date) => number;
-  /** Preference-profile score part. Defaults to none. */
-  preferenceScore?: (items: readonly Item[], now: Date) => number;
+  /**
+   * Recent-wear handling. Leave out to ignore wear history. Recently worn items score lower, and are
+   * dropped from a slot only when a non-recent alternative remains. An outfit identical to one worn
+   * within the window (its key in `wornOutfitKeys`) is treated the same way.
+   */
+  recentWear?: { windowDays: number; wornOutfitKeys?: ReadonlySet<string> };
+  /** The preference profile built from ratings. Leave out for a neutral profile. */
+  profile?: PreferenceProfile;
   /** Items map to a type so two accessories of one type are never combined. Default: all distinct. */
   accessoryTypeOf?: (item: Item) => string;
 }
@@ -147,6 +155,7 @@ interface Candidate {
   item: Item;
   /** Item-level score, used only to rank and prune a slot. */
   rank: number;
+  recent: boolean;
 }
 
 const compareCandidates = (a: Candidate, b: Candidate) =>
@@ -159,6 +168,9 @@ const compareCandidates = (a: Candidate, b: Candidate) =>
 export function suggestOutfits(input: EngineInput): SuggestionResult {
   const thresholds = input.thresholds ?? DEFAULT_THRESHOLDS;
   const { weather, occasion, season } = input;
+  const windowDays = input.recentWear?.windowDays;
+  const recentPenalty = (item: Item) =>
+    windowDays === undefined ? 0 : recentWearPenalty(item, input.now, windowDays);
   const limit = input.limit ?? DEFAULT_RESULT_LIMIT;
   const pruneTopN = input.pruneTopN ?? PRUNE_TOP_N;
 
@@ -184,14 +196,20 @@ export function suggestOutfits(input: EngineInput): SuggestionResult {
     if (exclusion === null) {
       const rank =
         SCORE_WEIGHTS.formality * formalityFit(item, occasion) +
-        SCORE_WEIGHTS.weather * rainFit(item, weather);
-      slots.get(item.category)?.push({ item, rank });
+        SCORE_WEIGHTS.weather * rainFit(item, weather) -
+        SCORE_WEIGHTS.recentWear * recentPenalty(item);
+      const recent = windowDays !== undefined && isRecentlyWorn(item, input.now, windowDays);
+      slots.get(item.category)?.push({ item, rank, recent });
     } else if (exclusion !== 'status') {
       const counts = lost.get(item.category);
       counts?.set(exclusion, (counts.get(exclusion) ?? 0) + 1);
     }
   }
-  for (const candidates of slots.values()) candidates.sort(compareCandidates);
+  for (const [category, candidates] of slots) {
+    // A recently worn item leaves its slot only when something else can fill it.
+    const fresh = candidates.filter((candidate) => !candidate.recent);
+    slots.set(category, (fresh.length > 0 ? fresh : candidates).sort(compareCandidates));
+  }
   const slot = (category: Category) => slots.get(category) ?? [];
 
   // Name the category that is missing, or blocked and why.
@@ -215,13 +233,16 @@ export function suggestOutfits(input: EngineInput): SuggestionResult {
   if (outerwear === 'required' && slot('outerwear').length === 0) return explain('outerwear');
 
   // Combine the core slots: (dress | top + bottom) + shoes + outerwear if called for.
-  const scoreOf = (items: readonly Item[], pairs: number): ScoreBreakdown => ({
-    formality: items.reduce((sum, item) => sum + formalityFit(item, occasion), 0),
-    weather: items.reduce((sum, item) => sum + rainFit(item, weather), 0),
-    color: pairs === 0 ? 0 : -pairs,
-    recentWear: Math.round(input.recentWearScore?.(items, input.now) ?? 0),
-    preference: Math.round(input.preferenceScore?.(items, input.now) ?? 0),
-  });
+  const scoreOf = (items: readonly Item[], pairs: number): ScoreBreakdown => {
+    const penalty = items.reduce((sum, item) => sum + recentPenalty(item), 0);
+    return {
+      formality: items.reduce((sum, item) => sum + formalityFit(item, occasion), 0),
+      weather: items.reduce((sum, item) => sum + rainFit(item, weather), 0),
+      color: pairs === 0 ? 0 : -pairs,
+      recentWear: penalty === 0 ? 0 : -penalty,
+      preference: input.profile ? Math.round(scoreOutfit(input.profile, items)) : 0,
+    };
+  };
   const totalOf = (b: ScoreBreakdown) =>
     SCORE_WEIGHTS.formality * b.formality +
     SCORE_WEIGHTS.weather * b.weather +
@@ -256,6 +277,9 @@ export function suggestOutfits(input: EngineInput): SuggestionResult {
           const breakdown = scoreOf(items, colors.incompatiblePairs);
           cores.push({
             items: items.sort(byCategoryOrder),
+            includesRecentlyWorn:
+              windowDays !== undefined &&
+              items.some((i) => isRecentlyWorn(i, input.now, windowDays)),
             key: outfitKey(items),
             score: totalOf(breakdown),
             breakdown,
@@ -299,16 +323,28 @@ export function suggestOutfits(input: EngineInput): SuggestionResult {
     }
     if (chosen.length === 0) return core;
     const items = [...core.items, ...chosen].sort(byCategoryOrder);
-    return { ...core, items, key: outfitKey(items) };
+    const includesRecentlyWorn =
+      core.includesRecentlyWorn ||
+      (windowDays !== undefined && chosen.some((i) => isRecentlyWorn(i, input.now, windowDays)));
+    return { ...core, items, includesRecentlyWorn, key: outfitKey(items) };
   };
 
   const rejected = input.rejected ?? new Set<string>();
+  const wornKeys = input.recentWear?.wornOutfitKeys ?? new Set<string>();
   const outfits: SuggestedOutfit[] = [];
+  const repeats: SuggestedOutfit[] = [];
   for (const core of cores) {
     if (outfits.length >= limit) break;
     const outfit = withAccessories(core);
-    if (!rejected.has(outfit.key)) outfits.push(outfit);
+    if (rejected.has(outfit.key)) continue;
+    if (wornKeys.has(outfit.key)) {
+      // Identical to an outfit worn within the window: kept only if nothing else is left.
+      repeats.push({ ...outfit, includesRecentlyWorn: true });
+    } else {
+      outfits.push(outfit);
+    }
   }
+  if (outfits.length === 0) outfits.push(...repeats.slice(0, limit));
   if (outfits.length === 0) {
     return noValid(null, 'all_rejected', 'You have seen every outfit that fits right now.');
   }

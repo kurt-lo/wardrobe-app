@@ -1,0 +1,78 @@
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { OCCASIONS } from '@/domain/formality';
+import { currentOutfit } from '@/state/feedback-store';
+
+import { ActionButton } from './action-button';
+import { useFeedbackStore } from './app-context';
+import { ChipGroup } from './choice-chips';
+import { labelOf } from './labels';
+
+export function OutfitSuggestion() {
+  const occasion = useFeedbackStore((state) => state.occasion);
+  const result = useFeedbackStore((state) => state.result);
+  const shown = useFeedbackStore(currentOutfit);
+  const notice = useFeedbackStore((state) => state.notice);
+  const setOccasion = useFeedbackStore((state) => state.setOccasion);
+  const suggest = useFeedbackStore((state) => state.suggest);
+  const saveFavorite = useFeedbackStore((state) => state.saveFavorite);
+  const logWorn = useFeedbackStore((state) => state.logWorn);
+  const reject = useFeedbackStore((state) => state.reject);
+
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <ChipGroup
+        label="Occasion"
+        options={OCCASIONS}
+        selected={occasion ? [occasion] : []}
+        onToggle={(value) => setOccasion(occasion === value ? null : value)}
+      />
+      <ActionButton label="Suggest outfit" onPress={suggest} />
+
+      {result === null ? (
+        <Text style={styles.hint}>Choose an occasion if you like, then ask for an outfit.</Text>
+      ) : null}
+
+      {result?.kind === 'no_valid_outfit' ? (
+        <Text accessibilityRole="alert" style={styles.problem}>
+          {result.message}
+        </Text>
+      ) : null}
+
+      {result?.kind === 'ok' && shown ? (
+        <View accessibilityLabel="Suggested outfit" style={styles.outfit}>
+          {shown.items.map((item) => (
+            <Text key={item.id} style={styles.item}>
+              {item.name} · {labelOf(item.category)} · {item.color}
+            </Text>
+          ))}
+          {!result.weatherUsed ? <Text style={styles.note}>Weather was not used.</Text> : null}
+          {shown.includesRecentlyWorn ? (
+            <Text style={styles.note}>Includes something you wore recently.</Text>
+          ) : null}
+          <View style={styles.actions}>
+            <ActionButton label="Save to favorites" onPress={saveFavorite} variant="secondary" />
+            <ActionButton label="Log as worn today" onPress={logWorn} variant="secondary" />
+            <ActionButton label="Reject" onPress={reject} variant="secondary" />
+          </View>
+        </View>
+      ) : null}
+
+      {notice ? (
+        <Text accessibilityRole="alert" style={styles.note}>
+          {notice}
+        </Text>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16 },
+  hint: { marginTop: 12 },
+  problem: { marginTop: 12, color: '#b00020', fontWeight: '600' },
+  outfit: { marginTop: 16 },
+  item: { fontSize: 16, marginBottom: 6 },
+  note: { marginTop: 6, fontStyle: 'italic' },
+  actions: { marginTop: 12 },
+});

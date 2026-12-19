@@ -37,11 +37,11 @@
 
 ## 5. Outfit feedback and preference profile
 
-- [ ] 5.1 Implement favorite, log worn and reject actions and the outfit screen; verify tests for the "Outfit actions" scenarios pass
-- [ ] 5.2 Implement rating storage with weather and occasion context and the history view with delete; verify tests for the "Ratings with context" and "Rating history view" scenarios pass
-- [ ] 5.3 Implement recent-wear priority with a configurable window (default 3 days) that excludes items only when alternatives exist; verify tests for the "Recent wear lowers priority" scenarios pass
-- [ ] 5.4 Implement the preference profile with time decay and wire it into scoring; verify tests for the "Preference profile" scenarios pass
-- [ ] 5.5 Implement the profile summary for the AI with no names, notes, brands or photos; verify a test asserts the summary contains none of them
+- [x] 5.1 Implement favorite, log worn and reject actions and the outfit screen; verify tests for the "Outfit actions" scenarios pass
+- [x] 5.2 Implement rating storage with weather and occasion context and the history view with delete; verify tests for the "Ratings with context" and "Rating history view" scenarios pass
+- [x] 5.3 Implement recent-wear priority with a configurable window (default 3 days) that excludes items only when alternatives exist; verify tests for the "Recent wear lowers priority" scenarios pass
+- [x] 5.4 Implement the preference profile with time decay and wire it into scoring; verify tests for the "Preference profile" scenarios pass
+- [x] 5.5 Implement the profile summary for the AI with no names, notes, brands or photos; verify a test asserts the summary contains none of them
 
 ## 6. Weather
 
