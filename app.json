@@ -7,7 +7,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "wardrobe",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "com.wardrobe.app" },
+    "ios": {
+      "bundleIdentifier": "com.wardrobe.app"
+    },
     "android": {
       "package": "com.wardrobe.app",
       "adaptiveIcon": {
@@ -28,6 +30,19 @@
         }
       ]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "77340534-97b5-4322-878c-685840486932"
+      }
+    },
+    "owner": "kurtlo"
   }
 }
