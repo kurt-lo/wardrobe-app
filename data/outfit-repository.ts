@@ -71,6 +71,31 @@ export class OutfitRepository {
     return row ? this.hydrate(row) : null;
   }
 
+  /** The stored outfits with these ids, in no particular order. Unknown ids are skipped. */
+  async getMany(ids: readonly string[]): Promise<Outfit[]> {
+    const found = await Promise.all(ids.map((id) => this.get(id)));
+    return found.filter((outfit): outfit is Outfit => outfit !== null);
+  }
+
+  /**
+   * The newest stored outfit made of exactly these items, or null. Lets repeated actions on the
+   * same suggestion (favorite, then worn) share one stored outfit.
+   */
+  async findByItemIds(itemIds: readonly string[]): Promise<Outfit | null> {
+    if (itemIds.length === 0) return null;
+    const placeholders = itemIds.map(() => '?').join(', ');
+    const row = await this.ctx.db.first<OutfitRow>(
+      `SELECT o.* FROM outfits o
+       WHERE o.user_id = ?
+         AND (SELECT COUNT(*) FROM outfit_items WHERE outfit_id = o.id) = ?
+         AND (SELECT COUNT(*) FROM outfit_items WHERE outfit_id = o.id
+                AND item_id IN (${placeholders})) = ?
+       ORDER BY o.created_at DESC, o.id DESC LIMIT 1`,
+      [this.ctx.userId, itemIds.length, ...itemIds, itemIds.length],
+    );
+    return row ? this.hydrate(row) : null;
+  }
+
   /** Newest first. */
   async list(options: { favoritesOnly?: boolean } = {}): Promise<Outfit[]> {
     const rows = await this.ctx.db.all<OutfitRow>(

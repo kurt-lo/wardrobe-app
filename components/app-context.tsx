@@ -4,9 +4,11 @@ import { useStore } from 'zustand';
 
 import type { PhotoService } from '@/services/photo-service';
 import type { ClosetState } from '@/state/closet-store';
+import type { FeedbackState } from '@/state/feedback-store';
 
 export interface AppServices {
   closet: StoreApi<ClosetState>;
+  feedback: StoreApi<FeedbackState>;
   photos: PhotoService;
 }
 
@@ -30,6 +32,10 @@ function useServices(): AppServices {
 
 export function useClosetStore<T>(selector: (state: ClosetState) => T): T {
   return useStore(useServices().closet, selector);
+}
+
+export function useFeedbackStore<T>(selector: (state: FeedbackState) => T): T {
+  return useStore(useServices().feedback, selector);
 }
 
 export function usePhotos(): PhotoService {

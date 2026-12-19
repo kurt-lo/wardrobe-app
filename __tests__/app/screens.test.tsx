@@ -3,6 +3,9 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import ClosetScreen from '@/app/index';
 import EditItemScreen from '@/app/item/[id]';
 import NewItemScreen from '@/app/item/new';
+import FavoritesScreen from '@/app/favorites';
+import HistoryScreen from '@/app/history';
+import OutfitScreen from '@/app/outfit';
 import { EMPTY_ITEM_FORM } from '@/domain/item-form';
 
 import { renderWithApp } from '../helpers/render-app';
@@ -63,5 +66,30 @@ describe('closet screens', () => {
     expect(screen.getByLabelText('Name').props.value).toBe('Tee');
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('the closet screen reaches the outfit, favorites and history screens', async () => {
+    await renderWithApp(<ClosetScreen />, await createTestApp());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Suggest outfit' }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/outfit');
+    await fireEvent.press(screen.getByRole('button', { name: 'Favorites' }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/favorites');
+    await fireEvent.press(screen.getByRole('button', { name: 'History' }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/history');
+  });
+
+  it('the outfit, favorites and history screens render their content', async () => {
+    const app = await createTestApp();
+    const outfit = await renderWithApp(<OutfitScreen />, app);
+    expect(screen.getByRole('button', { name: 'Suggest outfit' })).toBeTruthy();
+    await outfit.unmount();
+
+    const favorites = await renderWithApp(<FavoritesScreen />, app);
+    expect(screen.getByText('No favorite outfits yet.')).toBeTruthy();
+    await favorites.unmount();
+
+    await renderWithApp(<HistoryScreen />, app);
+    expect(screen.getByText('No ratings yet.')).toBeTruthy();
   });
 });

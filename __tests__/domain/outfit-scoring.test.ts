@@ -1,6 +1,6 @@
 import { outfitKey, SCORE_WEIGHTS } from '@/domain/outfit-engine';
 
-import { basicCloset, idsOf, makeItem, NOW, suggest, suggestOk } from '../helpers/engine-fixtures';
+import { basicCloset, idsOf, makeItem, suggest, suggestOk } from '../helpers/engine-fixtures';
 
 /** Enough variety that scores, ties and rain preferences all come into play. Built once, so every run sees identical items. */
 const CLOSET = (() => [
@@ -100,17 +100,17 @@ describe('Deterministic scoring', () => {
     expect([breakdown.recentWear, breakdown.preference]).toEqual([0, 0]);
   });
 
-  it('adds provided recent-wear and preference scores, using the injected date', () => {
-    const seen: Date[] = [];
-    const result = suggestOk(basicCloset(), {
-      recentWearScore: (_, now) => (seen.push(now), -2),
-      preferenceScore: (items, now) => (seen.push(now), items.length),
-    });
+  it('adds the preference profile to the score', () => {
+    const closet = [
+      makeItem({ id: 'top-a', category: 'top' }),
+      makeItem({ id: 'bottom-1', category: 'bottom' }),
+      makeItem({ id: 'shoes-1', category: 'shoes' }),
+    ];
 
-    const [outfit] = result.outfits;
-    expect(outfit.breakdown).toMatchObject({ recentWear: -2, preference: 3 });
-    expect(outfit.score).toBe(SCORE_WEIGHTS.recentWear * -2 + SCORE_WEIGHTS.preference * 3);
-    expect(seen.every((date) => date === NOW)).toBe(true);
+    const [outfit] = suggestOk(closet, { profile: { 'item:top-a': 5 } }).outfits;
+
+    expect(outfit.breakdown.preference).toBe(5);
+    expect(outfit.score).toBe(SCORE_WEIGHTS.preference * 5);
   });
 
   it('a preference score can reorder outfits', () => {
@@ -121,9 +121,7 @@ describe('Deterministic scoring', () => {
       makeItem({ id: 'shoes-1', category: 'shoes' }),
     ];
 
-    const { outfits } = suggestOk(closet, {
-      preferenceScore: (items) => (items.some((item) => item.id === 'top-b') ? 5 : 0),
-    });
+    const { outfits } = suggestOk(closet, { profile: { 'item:top-b': 5 } });
 
     expect(idsOf(outfits[0].items)[0]).toBe('top-b');
   });
