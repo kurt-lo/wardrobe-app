@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ActionButton } from './action-button';
 import { useExportStore } from './app-context';
-import { useTheme } from './theme';
+import { RADIUS, SPACING, useTheme } from './theme';
 import { Text } from './themed';
 
 /**
@@ -24,13 +24,28 @@ export function ExportReminder({ onExport }: { onExport: () => void }) {
   return (
     <View style={[styles.banner, { borderColor: theme.accent }]} accessibilityRole="alert">
       <Text style={styles.text}>{reminder}</Text>
-      <ActionButton label="Export now" onPress={onExport} />
-      <ActionButton label="Dismiss reminder" onPress={dismiss} variant="secondary" />
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <ActionButton label="Export now" onPress={onExport} />
+        </View>
+        <View style={styles.action}>
+          <ActionButton label="Dismiss reminder" onPress={dismiss} variant="secondary" />
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: { margin: 16, marginBottom: 0, padding: 12, borderWidth: 1, borderRadius: 8 },
-  text: { marginBottom: 8 },
+  banner: {
+    marginHorizontal: SPACING.lg,
+    marginTop: SPACING.sm,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+  },
+  text: { marginBottom: SPACING.sm },
+  // The two actions share one row, so the banner is a message and one line of buttons.
+  actions: { flexDirection: 'row', gap: SPACING.sm },
+  action: { flex: 1 },
 });

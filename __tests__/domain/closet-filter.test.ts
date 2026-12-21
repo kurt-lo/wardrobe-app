@@ -1,4 +1,5 @@
 import {
+  countActiveFilters,
   DEFAULT_FILTERS,
   distinctColors,
   filterItems,
@@ -138,5 +139,34 @@ describe('distinctColors', () => {
       item({ color: 'black' }),
     ];
     expect(distinctColors(items)).toEqual(['black', 'Blue', 'white']);
+  });
+});
+
+describe('countActiveFilters', () => {
+  it('Active filter count: counts none for the default filters', () => {
+    expect(countActiveFilters(DEFAULT_FILTERS)).toBe(0);
+  });
+
+  it('Active filter count: counts category, color, season, formality and a chosen status', () => {
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, category: 'shoes' })).toBe(1);
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, category: 'shoes', season: 'summer' })).toBe(2);
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, color: 'navy' })).toBe(1);
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, formality: 'formal' })).toBe(1);
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, status: 'damaged' })).toBe(1);
+    expect(
+      countActiveFilters({
+        query: '',
+        category: 'top',
+        color: 'navy',
+        season: 'winter',
+        formality: 'casual',
+        status: 'retired',
+      }),
+    ).toBe(5);
+  });
+
+  it('does not count the search text, which is always visible, or the default status', () => {
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, query: 'tee' })).toBe(0);
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, status: 'default' })).toBe(0);
   });
 });

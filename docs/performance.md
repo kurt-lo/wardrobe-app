@@ -50,6 +50,28 @@ What these do not show: the start time is measured inside the app (database open
 frame), so it leaves out the phone's native launch and the JavaScript bundle load. The frame times
 come from `dumpsys gfxinfo` and cover rendering only, not work on the JavaScript thread.
 
+## Indicative run of the redesigned screens on the Android emulator (not the release check)
+
+Run on 2026-12-21 on the Android Studio emulator (Medium Phone, API 37, 1080 x 2400, software
+graphics) in Expo Go with the same 1000-item seed, after the navigation and closet layout redesign.
+The emulator's timing is **not comparable** with the phone's, so this run checks that things work
+and does not replace the phone comparison.
+
+| Check                                | Result                                                                                 |
+| ------------------------------------ | -------------------------------------------------------------------------------------- |
+| Tabs, Settings from the header, Back | All four tabs open; Settings opens from each header and Back returns to the tab        |
+| Filters panel and count              | Collapsed by default; "Filters (2)" after Top and Summer; list sits directly below     |
+| Add item, edit item, delete item     | Saved, found by search, renamed and deleted                                            |
+| Outfit suggestion without location   | Outfit shown with a "search for your city" prompt                                      |
+| Export of 1000 items                 | Share sheet shown after 3.4 s (closed without sharing)                                 |
+| 200% text size                       | Closet, Filters panel and tab labels readable and not clipped after the label fix      |
+| Scrolling, 3 passes of 24 swipes     | 1597 frames, 17 ms median, 18 ms at the 95th percentile, 26.6% over the 16.7 ms budget |
+
+The scrolling line only shows that the emulator renders every frame at about one frame budget, which
+points at its software graphics rather than the app. The earlier phone run (0 janky frames) was not
+repeated for the redesign, so the "no worse than before" comparison in task 4.2 of
+`redesign-navigation-and-closet-layout` is still to be done on the phone.
+
 ## Automated checks
 
 These run in CI and are not a substitute for the device checks above:

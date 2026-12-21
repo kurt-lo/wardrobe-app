@@ -8,6 +8,8 @@ interface ActionButtonProps {
   variant?: 'primary' | 'secondary' | 'danger';
   /** Dimmed and ignores presses. Say why next to the button, not only by dimming it. */
   disabled?: boolean;
+  /** For a button that opens or closes a panel: tells screen readers which it is now. */
+  expanded?: boolean;
 }
 
 export function ActionButton({
@@ -15,6 +17,7 @@ export function ActionButton({
   onPress,
   variant = 'primary',
   disabled = false,
+  expanded,
 }: ActionButtonProps) {
   const theme = useTheme();
   const minTarget = useMinTarget();
@@ -26,7 +29,7 @@ export function ActionButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
+      accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }}
       disabled={disabled}
       onPress={onPress}
       style={[

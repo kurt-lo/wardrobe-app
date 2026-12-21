@@ -8,7 +8,7 @@ import { useFeedbackStore } from './app-context';
 import { ChipGroup } from './choice-chips';
 import { labelOf } from './labels';
 import { WeatherStatus } from './weather-status';
-import { useTheme } from './theme';
+import { SPACING, useTheme } from './theme';
 import { Text } from './themed';
 
 export function OutfitSuggestion() {
@@ -86,11 +86,11 @@ export function OutfitSuggestion() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16 },
-  hint: { marginTop: 12 },
-  problem: { marginTop: 12, fontWeight: '600' },
-  outfit: { marginTop: 16 },
+  content: { padding: SPACING.lg },
+  hint: { marginTop: SPACING.md },
+  problem: { marginTop: SPACING.md, fontWeight: '600' },
+  outfit: { marginTop: SPACING.lg },
   item: { fontSize: 16, marginBottom: 6 },
   note: { marginTop: 6, fontStyle: 'italic' },
-  actions: { marginTop: 12 },
+  actions: { marginTop: SPACING.md },
 });

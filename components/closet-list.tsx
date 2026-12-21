@@ -1,25 +1,28 @@
-import { useEffect, useMemo } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { FlatList, StyleSheet } from 'react-native';
 
 import { distinctColors, filterItems } from '@/domain/closet-filter';
 import { logPerf } from '@/services/perf-log';
 
-import { ActionButton } from './action-button';
 import { useClosetStore } from './app-context';
 import { ClosetFilterBar } from './closet-filter-bar';
 import { ClosetItemCard } from './closet-item-card';
+import { SPACING } from './theme';
 import { Text } from './themed';
 
 interface ClosetListProps {
+  /** Shown above the search, and scrolls away with the list instead of staying pinned. */
+  banner?: ReactNode;
   onAdd: () => void;
   onOpen: (id: string) => void;
 }
 
 /** Works entirely from the on-device database, so it needs no network. */
-export function ClosetList({ onAdd, onOpen }: ClosetListProps) {
+export function ClosetList({ banner, onAdd, onOpen }: ClosetListProps) {
   const items = useClosetStore((state) => state.items);
   const filters = useClosetStore((state) => state.filters);
   const setFilters = useClosetStore((state) => state.setFilters);
+  const resetFilters = useClosetStore((state) => state.resetFilters);
 
   // The closet counts as ready once its first screen of items has been drawn: two frames after mount.
   useEffect(() => {
@@ -42,13 +45,18 @@ export function ClosetList({ onAdd, onOpen }: ClosetListProps) {
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => <ClosetItemCard item={item} onPress={onOpen} />}
       keyboardShouldPersistTaps="handled"
+      testID="closet-list"
       ListHeaderComponent={
-        <View>
-          <View style={styles.add}>
-            <ActionButton label="Add item" onPress={onAdd} />
-          </View>
-          <ClosetFilterBar filters={filters} colors={colors} onChange={setFilters} />
-        </View>
+        <>
+          {banner}
+          <ClosetFilterBar
+            filters={filters}
+            colors={colors}
+            onChange={setFilters}
+            onClear={resetFilters}
+            onAdd={onAdd}
+          />
+        </>
       }
       ListEmptyComponent={
         <Text style={styles.empty}>
@@ -60,6 +68,5 @@ export function ClosetList({ onAdd, onOpen }: ClosetListProps) {
 }
 
 const styles = StyleSheet.create({
-  add: { paddingHorizontal: 16, paddingTop: 16 },
-  empty: { padding: 24, textAlign: 'center' },
+  empty: { padding: SPACING.xl, textAlign: 'center' },
 });

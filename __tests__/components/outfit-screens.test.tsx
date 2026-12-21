@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { FavoritesList } from '@/components/favorites-list';
-import { HomeNavigation } from '@/components/home-navigation';
 import { OutfitSuggestion } from '@/components/outfit-suggestion';
 import { RatingHistoryList } from '@/components/rating-history-list';
 
@@ -193,25 +192,5 @@ describe('Rating history view (screen)', () => {
 
     expect(screen.getByText('No ratings yet.')).toBeTruthy();
     expect(app.feedback.getState().getProfile()).toEqual({});
-  });
-});
-
-describe('Home navigation', () => {
-  it('opens the outfit screen, favorites and history', async () => {
-    const handlers = {
-      onSuggest: jest.fn(),
-      onFavorites: jest.fn(),
-      onHistory: jest.fn(),
-      onSettings: jest.fn(),
-    };
-    await renderWithApp(<HomeNavigation {...handlers} />, await createTestApp());
-
-    await press('Suggest outfit');
-    await press('Favorites');
-    await press('History');
-
-    expect(handlers.onSuggest).toHaveBeenCalledTimes(1);
-    expect(handlers.onFavorites).toHaveBeenCalledTimes(1);
-    expect(handlers.onHistory).toHaveBeenCalledTimes(1);
   });
 });

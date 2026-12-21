@@ -4,18 +4,20 @@ import { join } from 'node:path';
 import { Platform, StyleSheet, View } from 'react-native';
 import type { ReactElement } from 'react';
 
-import ClosetScreen from '@/app/index';
+import ClosetScreen from '@/app/(tabs)/index';
 import EditItemScreen from '@/app/item/[id]';
 import NewItemScreen from '@/app/item/new';
-import FavoritesScreen from '@/app/favorites';
-import HistoryScreen from '@/app/history';
-import OutfitScreen from '@/app/outfit';
+import FavoritesScreen from '@/app/(tabs)/favorites';
+import HistoryScreen from '@/app/(tabs)/history';
+import OutfitScreen from '@/app/(tabs)/outfit';
 import SettingsScreen from '@/app/settings';
 import { ActionButton } from '@/components/action-button';
 import { ChipGroup } from '@/components/choice-chips';
+import { ClosetFilterBar } from '@/components/closet-filter-bar';
 import { ClosetItemCard, itemAccessibilityLabel } from '@/components/closet-item-card';
 import { TextField } from '@/components/text-field';
 import { Text } from '@/components/themed';
+import { DEFAULT_FILTERS } from '@/domain/closet-filter';
 import { DARK_PALETTE, LIGHT_PALETTE, minTouchTarget } from '@/domain/theme';
 
 import { renderWithApp } from '../helpers/render-app';
@@ -196,6 +198,35 @@ describe('Touch targets and contrast', () => {
       expect(style(pressables()[0]).minHeight).toBeGreaterThanOrEqual(minTouchTarget(os));
     }
   });
+
+  it.each([
+    ['ios', 44],
+    ['android', 48],
+  ] as const)(
+    'Large text filters: on %s the Filters, Add item, chip and Clear controls all meet %d',
+    async (os, minimum) => {
+      jest.replaceProperty(Platform, 'OS', os);
+      await renderWithApp(
+        <ClosetFilterBar
+          filters={{ ...DEFAULT_FILTERS, color: null }}
+          colors={['navy']}
+          onChange={jest.fn()}
+          onClear={jest.fn()}
+          onAdd={jest.fn()}
+        />,
+        await createTestApp(),
+      );
+      await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
+
+      const found = pressables();
+      expect(found.length).toBeGreaterThan(10); // Filters, Add item, every chip and Clear filters
+      for (const pressable of found) {
+        expect(style(pressable).minHeight).toBeGreaterThanOrEqual(minimum);
+        expect(style(pressable).height).toBeUndefined();
+      }
+      expect(style(ofType('TextInput')[0]).minHeight).toBeGreaterThanOrEqual(minimum);
+    },
+  );
 
   it('Buttons: a disabled button is still full size', async () => {
     await renderWithApp(

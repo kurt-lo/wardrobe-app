@@ -18,6 +18,8 @@ async function appWith(...items: Partial<ItemFormValues>[]) {
 }
 
 const card = (label: string) => screen.queryByRole('button', { name: label });
+/** The filter groups are collapsed until the Filters button is pressed. */
+const openFilters = () => fireEvent.press(screen.getByRole('button', { name: /^Filters/ }));
 
 describe('Browse, search and filter (closet list)', () => {
   it('shows an empty closet message, and an Add item button that opens the form', async () => {
@@ -47,6 +49,7 @@ describe('Browse, search and filter (closet list)', () => {
   it('Filter by category: only items in category shoes are listed', async () => {
     const app = await appWith({ name: 'Tee' }, { name: 'Runners', category: 'shoes' });
     await renderWithApp(<ClosetList onAdd={jest.fn()} onOpen={jest.fn()} />, app);
+    await openFilters();
 
     await fireEvent.press(
       within(screen.getByLabelText('Filter by category')).getByRole('button', { name: 'Shoes' }),
@@ -59,6 +62,7 @@ describe('Browse, search and filter (closet list)', () => {
   it('selecting the same category again clears the filter', async () => {
     const app = await appWith({ name: 'Tee' }, { name: 'Runners', category: 'shoes' });
     await renderWithApp(<ClosetList onAdd={jest.fn()} onOpen={jest.fn()} />, app);
+    await openFilters();
     const shoes = () =>
       within(screen.getByLabelText('Filter by category')).getByRole('button', { name: 'Shoes' });
 
@@ -120,6 +124,7 @@ describe('Browse, search and filter (closet list)', () => {
       { name: 'Red tee', color: 'red', seasons: ['summer'], formality: 'casual' },
     );
     await renderWithApp(<ClosetList onAdd={jest.fn()} onOpen={jest.fn()} />, app);
+    await openFilters();
     const inGroup = (group: string, name: string) =>
       within(screen.getByLabelText(group)).getByRole('button', { name });
 
@@ -185,6 +190,7 @@ describe('Damaged and retired are distinct (closet list)', () => {
   it('Mark damaged: it appears under the damaged filter', async () => {
     await renderClosetWithStatuses();
 
+    await openFilters();
     await fireEvent.press(status('Damaged'));
 
     expect(card('Torn shirt, Top, white, Damaged')).toBeTruthy();
@@ -202,6 +208,7 @@ describe('Damaged and retired are distinct (closet list)', () => {
   it('Mark retired: it is shown under the retired filter', async () => {
     await renderClosetWithStatuses();
 
+    await openFilters();
     await fireEvent.press(status('Retired'));
 
     expect(card('Old coat, Outerwear, white, Retired')).toBeTruthy();
@@ -210,6 +217,7 @@ describe('Damaged and retired are distinct (closet list)', () => {
 
   it('Repair: once changed back to active, the item leaves the damaged filter', async () => {
     const app = await renderClosetWithStatuses();
+    await openFilters();
     await fireEvent.press(status('Damaged'));
     const damaged = app.closet.getState().items.find((item) => item.status === 'damaged');
     if (!damaged) throw new Error('setup failed');
@@ -226,5 +234,98 @@ describe('Damaged and retired are distinct (closet list)', () => {
     expect(card('Torn shirt, Top, white, Damaged')).toBeNull();
     await fireEvent.press(status('Damaged')); // back to the default list
     expect(card('Torn shirt, Top, white')).toBeTruthy();
+  });
+});
+
+describe('Collapsible filters (closet list)', () => {
+  const filtersButton = (name: string | RegExp = /^Filters/) =>
+    screen.getByRole('button', { name });
+
+  it('Filters collapsed by default: search, Filters and Add item show, the filter groups do not', async () => {
+    const app = await appWith({ name: 'Tee' }, { name: 'Runners', category: 'shoes' });
+    await renderWithApp(<ClosetList onAdd={jest.fn()} onOpen={jest.fn()} />, app);
+
+    expect(screen.getByLabelText('Search closet')).toBeTruthy();
+    expect(filtersButton('Filters')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add item' })).toBeTruthy();
+    expect(screen.queryByLabelText('Filter by category')).toBeNull();
+    expect(screen.queryByLabelText('Filter by season')).toBeNull();
+    expect(card('Tee, Top, white')).toBeTruthy();
+    expect(card('Runners, Shoes, white')).toBeTruthy();
+  });
+
+  it('opens and closes the filter groups, and tells screen readers which it is', async () => {
+    await renderWithApp(<ClosetList onAdd={jest.fn()} onOpen={jest.fn()} />, await appWith());
+    expect(filtersButton().props.accessibilityState).toMatchObject({ expanded: false });
+
+    await fireEvent.press(filtersButton());
+    expect(screen.getByLabelText('Filter by category')).toBeTruthy();
+    expect(filtersButton().props.accessibilityState).toMatchObject({ expanded: true });
+
+    await fireEvent.press(filtersButton());
+    expect(screen.queryByLabelText('Filter by category')).toBeNull();
+  });
+
+  it('Active filter count: the button shows how many filters are active while collapsed', async () => {
+    const app = await appWith(
+      { name: 'Sandals', category: 'shoes', seasons: ['summer'] },
+      { name: 'Tee' },
+    );
+    await renderWithApp(<ClosetList onAdd={jest.fn()} onOpen={jest.fn()} />, app);
+    await openFilters();
+    const choose = (group: string, name: string) =>
+      fireEvent.press(within(screen.getByLabelText(group)).getByRole('button', { name }));
+
+    await choose('Filter by category', 'Shoes');
+    await choose('Filter by season', 'Summer');
+    await fireEvent.press(filtersButton()); // collapse
+
+    expect(screen.queryByLabelText('Filter by category')).toBeNull();
+    expect(filtersButton('Filters (2)')).toBeTruthy();
+    expect(card('Sandals, Shoes, white')).toBeTruthy();
+    expect(card('Tee, Top, white')).toBeNull();
+  });
+
+  it('typing in the search does not change the filter count', async () => {
+    await renderWithApp(<ClosetList onAdd={jest.fn()} onOpen={jest.fn()} />, await appWith());
+
+    await fireEvent.changeText(screen.getByLabelText('Search closet'), 'tee');
+
+    expect(filtersButton('Filters')).toBeTruthy();
+  });
+
+  it('Clear filters: removes every filter and shows the default closet list again', async () => {
+    const app = await appWith(
+      { name: 'Sandals', category: 'shoes' },
+      { name: 'Tee' },
+      { name: 'Old coat', category: 'outerwear', status: 'retired' },
+    );
+    await renderWithApp(<ClosetList onAdd={jest.fn()} onOpen={jest.fn()} />, app);
+    await openFilters();
+    await fireEvent.press(
+      within(screen.getByLabelText('Filter by category')).getByRole('button', { name: 'Shoes' }),
+    );
+    await fireEvent.press(
+      within(screen.getByLabelText('Filter by status')).getByRole('button', { name: 'Retired' }),
+    );
+    await fireEvent.changeText(screen.getByLabelText('Search closet'), 'old');
+    expect(filtersButton('Filters (2)')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear filters' }));
+
+    expect(filtersButton('Filters')).toBeTruthy(); // no count: none active
+    expect(screen.getByLabelText('Search closet').props.value).toBe('');
+    expect(card('Sandals, Shoes, white')).toBeTruthy();
+    expect(card('Tee, Top, white')).toBeTruthy();
+    expect(card('Old coat, Outerwear, white, Retired')).toBeNull(); // retired is hidden by default
+  });
+
+  it('Add item stays reachable beside the filters and opens the form', async () => {
+    const onAdd = jest.fn();
+    await renderWithApp(<ClosetList onAdd={onAdd} onOpen={jest.fn()} />, await appWith());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Add item' }));
+
+    expect(onAdd).toHaveBeenCalledTimes(1);
   });
 });
