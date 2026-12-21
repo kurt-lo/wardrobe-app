@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { distinctColors, filterItems } from '@/domain/closet-filter';
+import { logPerf } from '@/services/perf-log';
 
 import { ActionButton } from './action-button';
 import { useClosetStore } from './app-context';
@@ -19,6 +20,18 @@ export function ClosetList({ onAdd, onOpen }: ClosetListProps) {
   const items = useClosetStore((state) => state.items);
   const filters = useClosetStore((state) => state.filters);
   const setFilters = useClosetStore((state) => state.setFilters);
+
+  // The closet counts as ready once its first screen of items has been drawn: two frames after mount.
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => logPerf('closet_ready'));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
 
   const visible = useMemo(() => filterItems(items, filters), [items, filters]);
   const colors = useMemo(() => distinctColors(items), [items]);

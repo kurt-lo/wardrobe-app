@@ -11,6 +11,9 @@ import { createExpoArchivePlatform } from '@/services/expo-export-platform';
 import { createExportService } from '@/services/export-service';
 import { createExportStore } from '@/state/export-store';
 import { markExported } from '@/data/export-state';
+import { makeExpoThumbnails } from '@/services/expo-perf-platform';
+import { logPerf } from '@/services/perf-log';
+import { PERF_DATABASE_NAME, perfSeedCount, seedForPerformance } from '@/services/perf-seed';
 import { createExpoLocationPlatform } from '@/services/expo-location-platform';
 import {
   createExpoAiKeyStore,
@@ -33,9 +36,21 @@ import { useTheme } from './theme';
 import { Text } from './themed';
 
 async function startApp(): Promise<AppServices> {
-  const db = await openExpoDatabase();
+  logPerf('start_app');
+  // A run with EXPO_PUBLIC_PERF_SEED uses its own database file, so test items never mix with the
+  // user's real closet.
+  const seedTarget = perfSeedCount(process.env.EXPO_PUBLIC_PERF_SEED);
+  const db = await openExpoDatabase(seedTarget > 0 ? PERF_DATABASE_NAME : undefined);
   await migrate(db);
   const repositories = createTrackedRepositories(db, () => new Date());
+  if (seedTarget > 0) {
+    const added = await seedForPerformance(
+      { items: repositories.items, makeThumbnails: makeExpoThumbnails },
+      seedTarget,
+    );
+    logPerf(`seeded ${added}`);
+  }
+  logPerf('db_ready');
   const photos = createPhotoService(createExpoPhotoPlatform());
   const closet = createClosetStore({ items: repositories.items, photos });
   await closet.getState().load();
@@ -70,6 +85,7 @@ async function startApp(): Promise<AppServices> {
     ai: aiService,
   });
   await feedback.getState().load();
+  logPerf('services_ready');
   const exporter = createExportStore({
     service: createExportService({
       source: repositories,
