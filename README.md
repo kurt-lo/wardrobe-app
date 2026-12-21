@@ -19,6 +19,15 @@ npm start           # start the Expo dev server, then press i (iOS) or a (Androi
 Running on a simulator or emulator needs Xcode (macOS only) or Android Studio. The camera,
 location, secure storage and share sheet need a real device or a simulator that provides them.
 
+**Running on a phone without a native build:** install Expo Go on the phone, run `npm start`, and
+open the project in Expo Go (on Android with a USB cable: `npx expo start --android`). This runs
+the app in development mode, which is fine for trying features but not for performance numbers.
+
+**Windows:** `npx expo run:android` (a local native build) can fail with `Filename longer than 260
+characters` in the C++ step, because the React Native libraries create very long file paths. Moving
+the project to a shorter folder does not save enough. Build on macOS or Linux, or use EAS Build
+(`npx eas-cli build --platform android --profile preview`), and install the resulting APK.
+
 Useful scripts:
 
 | Command                  | What it does                                 |
