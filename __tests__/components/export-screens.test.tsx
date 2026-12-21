@@ -1,6 +1,7 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, within, waitFor } from '@testing-library/react-native';
 
 import SettingsScreen from '@/app/settings';
+import { ClosetList } from '@/components/closet-list';
 import { ExportReminder } from '@/components/export-reminder';
 
 import { renderWithApp } from '../helpers/render-app';
@@ -77,5 +78,48 @@ describe('Export reminder banner', () => {
 
     expect(screen.queryByText(/never been exported/)).toBeNull();
     expect(await app.repositories.settings.get('export_reminder_dismissed_at')).not.toBeNull();
+  });
+});
+
+describe('Compact export reminder (closet list)', () => {
+  const closet = (app: Awaited<ReturnType<typeof appWithItems>>) =>
+    renderWithApp(
+      <ClosetList
+        banner={<ExportReminder onExport={jest.fn()} />}
+        onAdd={jest.fn()}
+        onOpen={jest.fn()}
+      />,
+      app,
+    );
+
+  it('Reminder with a long closet: one banner with Export and Dismiss, and the list starts below it', async () => {
+    await closet(await appWithItems(40));
+    await waitFor(() => expect(screen.getByText(/never been exported/)).toBeTruthy());
+
+    const list = screen.getByTestId('closet-list');
+    // The banner is part of the list, so it scrolls away with it instead of staying pinned.
+    expect(within(list).getByText(/never been exported/)).toBeTruthy();
+    expect(screen.getByText(/never been exported/).parent?.props.accessibilityRole).toBe('alert');
+    expect(within(list).getByRole('button', { name: 'Export now' })).toBeTruthy();
+    expect(within(list).getByRole('button', { name: 'Dismiss reminder' })).toBeTruthy();
+    expect(within(list).getByRole('button', { name: 'Item 0, Top, white' })).toBeTruthy();
+  });
+
+  it('Dismiss from the banner: it disappears and the dismissal is stored for 7 days', async () => {
+    const app = await appWithItems(10);
+    await closet(app);
+    await waitFor(() => expect(screen.getByText(/never been exported/)).toBeTruthy());
+
+    await press('Dismiss reminder');
+
+    expect(screen.queryByText(/never been exported/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add item' })).toBeTruthy();
+    expect(await app.repositories.settings.get('export_reminder_dismissed_at')).not.toBeNull();
+  });
+
+  it('shows no banner when no reminder is due', async () => {
+    await closet(await appWithItems(3));
+    expect(screen.queryByText(/exported/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dismiss reminder' })).toBeNull();
   });
 });

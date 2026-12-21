@@ -1,11 +1,11 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import ClosetScreen from '@/app/index';
+import ClosetScreen from '@/app/(tabs)/index';
 import EditItemScreen from '@/app/item/[id]';
 import NewItemScreen from '@/app/item/new';
-import FavoritesScreen from '@/app/favorites';
-import HistoryScreen from '@/app/history';
-import OutfitScreen from '@/app/outfit';
+import FavoritesScreen from '@/app/(tabs)/favorites';
+import HistoryScreen from '@/app/(tabs)/history';
+import OutfitScreen from '@/app/(tabs)/outfit';
 import SettingsScreen from '@/app/settings';
 import { EMPTY_ITEM_FORM } from '@/domain/item-form';
 
@@ -67,19 +67,6 @@ describe('closet screens', () => {
     expect(screen.getByLabelText('Name').props.value).toBe('Tee');
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
-  });
-
-  it('the closet screen reaches the outfit, favorites, history and settings screens', async () => {
-    await renderWithApp(<ClosetScreen />, await createTestApp());
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Suggest outfit' }));
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/outfit');
-    await fireEvent.press(screen.getByRole('button', { name: 'Favorites' }));
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/favorites');
-    await fireEvent.press(screen.getByRole('button', { name: 'History' }));
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/history');
-    await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/settings');
   });
 
   it('the settings screen shows where weather comes from and lets the city be changed', async () => {

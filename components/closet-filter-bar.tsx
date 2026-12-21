@@ -1,19 +1,34 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { CATEGORIES, FORMALITIES, SEASONS, ITEM_STATUSES } from '@/domain/closet-types';
-import type { ClosetFilters } from '@/domain/closet-filter';
+import { countActiveFilters, type ClosetFilters } from '@/domain/closet-filter';
 
-import { ChipGroup } from './choice-chips';
+import { ActionButton } from './action-button';
+import { ClosetFilterPanel } from './closet-filter-panel';
+import { SPACING } from './theme';
 import { TextField } from './text-field';
 
 interface ClosetFilterBarProps {
   filters: ClosetFilters;
   colors: readonly string[];
   onChange: (patch: Partial<ClosetFilters>) => void;
+  onClear: () => void;
+  onAdd: () => void;
 }
 
-/** Selecting the selected chip again clears that filter. No status chip means the default list. */
-export function ClosetFilterBar({ filters, colors, onChange }: ClosetFilterBarProps) {
+/**
+ * Search stays visible. The filters sit behind one button that shows how many are active, so the
+ * list starts right below this bar. Add item sits next to it.
+ */
+export function ClosetFilterBar({
+  filters,
+  colors,
+  onChange,
+  onClear,
+  onAdd,
+}: ClosetFilterBarProps) {
+  const [open, setOpen] = useState(false);
+  const active = countActiveFilters(filters);
   return (
     <View style={styles.container}>
       <TextField
@@ -25,46 +40,33 @@ export function ClosetFilterBar({ filters, colors, onChange }: ClosetFilterBarPr
         autoCorrect={false}
         returnKeyType="search"
       />
-      <ChipGroup
-        label="Filter by category"
-        options={CATEGORIES}
-        selected={filters.category ? [filters.category] : []}
-        onToggle={(category) =>
-          onChange({ category: filters.category === category ? null : category })
-        }
-      />
-      <ChipGroup
-        label="Filter by status"
-        options={ITEM_STATUSES}
-        selected={filters.status === 'default' ? [] : [filters.status]}
-        onToggle={(status) => onChange({ status: filters.status === status ? 'default' : status })}
-      />
-      {colors.length > 0 ? (
-        <ChipGroup
-          label="Filter by color"
-          options={colors}
-          selected={filters.color ? [filters.color] : []}
-          onToggle={(color) => onChange({ color: filters.color === color ? null : color })}
+      <View style={styles.row}>
+        <View style={styles.cell}>
+          <ActionButton
+            label={active > 0 ? `Filters (${active})` : 'Filters'}
+            variant="secondary"
+            expanded={open}
+            onPress={() => setOpen((value) => !value)}
+          />
+        </View>
+        <View style={styles.cell}>
+          <ActionButton label="Add item" onPress={onAdd} />
+        </View>
+      </View>
+      {open ? (
+        <ClosetFilterPanel
+          filters={filters}
+          colors={colors}
+          onChange={onChange}
+          onClear={onClear}
         />
       ) : null}
-      <ChipGroup
-        label="Filter by season"
-        options={SEASONS}
-        selected={filters.season ? [filters.season] : []}
-        onToggle={(season) => onChange({ season: filters.season === season ? null : season })}
-      />
-      <ChipGroup
-        label="Filter by formality"
-        options={FORMALITIES}
-        selected={filters.formality ? [filters.formality] : []}
-        onToggle={(formality) =>
-          onChange({ formality: filters.formality === formality ? null : formality })
-        }
-      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: 16, paddingTop: 8 },
+  container: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
+  row: { flexDirection: 'row', gap: SPACING.md, marginBottom: SPACING.sm },
+  cell: { flex: 1 },
 });

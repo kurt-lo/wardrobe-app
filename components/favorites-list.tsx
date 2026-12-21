@@ -4,6 +4,7 @@ import type { Outfit } from '@/domain/closet-types';
 
 import { ActionButton } from './action-button';
 import { useFeedbackStore } from './app-context';
+import { SPACING } from './theme';
 import { Text } from './themed';
 
 const namesOf = (outfit: Outfit) => outfit.items.map((item) => item.name).join(', ');
@@ -33,7 +34,7 @@ export function FavoritesList() {
 }
 
 const styles = StyleSheet.create({
-  empty: { padding: 24, textAlign: 'center' },
-  row: { padding: 16 },
+  empty: { padding: SPACING.xl, textAlign: 'center' },
+  row: { padding: SPACING.lg },
   names: { fontSize: 16, fontWeight: '600', marginBottom: 4 },
 });

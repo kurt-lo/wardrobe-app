@@ -3,6 +3,12 @@ import { AccessibilityInfo, Platform, useColorScheme } from 'react-native';
 
 import { minTouchTarget, paletteFor, type Palette } from '@/domain/theme';
 
+/** Gaps and padding used on every screen, so margins line up. */
+export const SPACING = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
+
+/** Corner radii: small for buttons and photos, medium for banners and cards. */
+export const RADIUS = { sm: 8, md: 12 } as const;
+
 /** The colors for the system's light or dark appearance. Follows it live. */
 export function useTheme(): Palette {
   return paletteFor(useColorScheme());

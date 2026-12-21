@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { CitySearch } from '@/components/city-search';
-import { HomeNavigation } from '@/components/home-navigation';
 import { OutfitSuggestion } from '@/components/outfit-suggestion';
 import { WeatherSettings } from '@/components/weather-settings';
 
@@ -215,24 +214,5 @@ describe('Weather settings', () => {
     expect(screen.getByText('Later suggestions will use your device location.')).toBeTruthy();
     expect(app.weather.getState().city).toBeNull();
     expect(screen.queryByRole('button', { name: 'Use device location' })).toBeNull();
-  });
-});
-
-describe('Home navigation (settings)', () => {
-  it('opens settings', async () => {
-    const onSettings = jest.fn();
-    await renderWithApp(
-      <HomeNavigation
-        onSuggest={jest.fn()}
-        onFavorites={jest.fn()}
-        onHistory={jest.fn()}
-        onSettings={onSettings}
-      />,
-      await createTestApp(),
-    );
-
-    await press('Settings');
-
-    expect(onSettings).toHaveBeenCalledTimes(1);
   });
 });

@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { Item } from '@/domain/closet-types';
 
 import { labelOf } from './labels';
-import { useMinTarget, useTheme } from './theme';
+import { RADIUS, SPACING, useMinTarget, useTheme } from './theme';
 import { Text } from './themed';
 
 interface ClosetItemCardProps {
@@ -57,11 +57,11 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.lg,
   },
-  thumbnail: { width: 56, height: 56, borderRadius: 8 },
-  text: { marginLeft: 12, flex: 1 },
+  thumbnail: { width: 56, height: 56, borderRadius: RADIUS.md },
+  text: { marginLeft: SPACING.md, flex: 1 },
   name: { fontSize: 16, fontWeight: '600' },
   status: { fontWeight: '600' },
 });

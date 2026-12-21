@@ -21,6 +21,20 @@ export const DEFAULT_FILTERS: ClosetFilters = {
   status: 'default',
 };
 
+/**
+ * How many filters are narrowing the list: category, color, season, formality and a chosen status.
+ * The search text is not counted because it stays visible, and the default status is not a filter.
+ */
+export function countActiveFilters(filters: ClosetFilters): number {
+  return [
+    filters.category !== null,
+    filters.color !== null,
+    filters.season !== null,
+    filters.formality !== null,
+    filters.status !== 'default',
+  ].filter(Boolean).length;
+}
+
 const sameText = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 function matchesQuery(item: Item, query: string): boolean {

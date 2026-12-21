@@ -4,8 +4,9 @@ A personal, single-user wardrobe app for iOS and Android, built with React Nativ
 catalogs your closet and suggests outfits with an offline rule engine. Optional cloud AI can rank
 the suggestions and describe a photo, but the app is fully usable without it and without a network.
 
-Planning lives in `openspec/`. Read the active change (`openspec/changes/build-wardrobe-app-v1/`)
-before building.
+Planning lives in `openspec/`. Read the active change (`openspec/changes/`) before building. The
+current behavior of each capability is in `openspec/specs/`, and the finished first build is in
+`openspec/changes/archive/`.
 
 ## Development setup
 
@@ -41,6 +42,25 @@ Useful scripts:
 
 Before opening a pull request, run typecheck, lint, format check and tests with coverage. CI runs
 the same four checks.
+
+## Screens and navigation
+
+A bottom tab bar holds the four main screens: **Closet**, **Suggest outfit**, **Favorites** and
+**History**. **Settings** opens from the header of each of them, and Add item and Edit item open
+above the tabs with a back control.
+
+On the Closet tab, search is always visible. The **Filters** button opens the category, status,
+color, season and formality filters and shows how many are active, **Clear filters** resets them,
+and **Add item** sits beside it. The export reminder is a banner at the top of the list.
+
+## Performance test data
+
+To try the app with a full closet, start it with `EXPO_PUBLIC_PERF_SEED=1000` set (for example
+`EXPO_PUBLIC_PERF_SEED=1000 npm start` in bash, or `$env:EXPO_PUBLIC_PERF_SEED="1000"; npm start`
+in PowerShell). The first start adds generated items with thumbnails, up
+to that number. They live in their own database file, `wardrobe-perf.db`, so a real closet is
+never touched. Without the variable nothing is seeded. Numbers measured this way in Expo Go are a
+rough guide only; the release checklist needs a release build.
 
 ## Project layout
 

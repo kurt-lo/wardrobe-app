@@ -6,6 +6,7 @@ import type { Rating } from '@/domain/closet-types';
 import { ActionButton } from './action-button';
 import { useFeedbackStore } from './app-context';
 import { labelOf } from './labels';
+import { SPACING } from './theme';
 import { Text } from './themed';
 
 function contextText(rating: Rating): string {
@@ -57,8 +58,8 @@ export function RatingHistoryList() {
 }
 
 const styles = StyleSheet.create({
-  empty: { padding: 24, textAlign: 'center' },
-  row: { padding: 16 },
+  empty: { padding: SPACING.xl, textAlign: 'center' },
+  row: { padding: SPACING.lg },
   title: { fontSize: 16, fontWeight: '600' },
   context: { marginBottom: 4 },
 });
