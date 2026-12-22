@@ -1,0 +1,60 @@
+name: iOS sideload build
+
+# Builds an unsigned iPhone app for personal use. It needs no Apple account and no secrets. Install
+# it with Sideloadly, which signs it with a free Apple ID (see README, "iPhone without a paid Apple
+# account"). Start it by pushing a tag such as ios-1.
+on:
+  push:
+    tags:
+      - 'ios-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --no-install
+        env:
+          CI: '1'
+      - name: Install pods
+        run: pod install
+        working-directory: ios
+      - name: Build without signing
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/Wardrobe.xcworkspace \
+            -scheme Wardrobe \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
+            | tee xcodebuild.log | grep -E '^(===|\*\*)|error:' || { tail -n 80 xcodebuild.log; exit 1; }
+      - name: Package the app
+        run: |
+          app=build/Build/Products/Release-iphoneos/Wardrobe.app
+          # Without the bundled JavaScript the app would only show an error on the phone.
+          test -s "$app/main.jsbundle"
+          mkdir Payload
+          cp -R "$app" Payload/
+          zip -qry Wardrobe.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wardrobe-ipa
+          path: Wardrobe.ipa
+          if-no-files-found: error
+          retention-days: 30
