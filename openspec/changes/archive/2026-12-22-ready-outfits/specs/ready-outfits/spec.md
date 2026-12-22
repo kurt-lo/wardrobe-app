@@ -1,3 +1,7 @@
+## Purpose
+
+Defines the outfits that are prepared for the owner without asking, how varied they are, and how the owner filters, opens and refreshes them.
+
 ## ADDED Requirements
 
 ### Requirement: Outfits ready without asking
