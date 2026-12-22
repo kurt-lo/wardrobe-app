@@ -4,12 +4,12 @@ import { Alert } from 'react-native';
 import { AiSettings } from '@/components/ai-settings';
 import { DECLINED_MESSAGE, OFFLINE_MESSAGE } from '@/components/analyze-photo';
 import { ItemEditor } from '@/components/item-editor';
-import { OutfitSuggestion } from '@/components/outfit-suggestion';
 import { AiProviderError } from '@/services/ai-provider';
 
 import { createMockAiProvider, SECRET_KEY } from '../helpers/fake-ai';
 import { renderWithApp } from '../helpers/render-app';
 import { createTestApp, type TestAppOptions } from '../helpers/test-app';
+import { cardNames, openOutfit, TodayFlow } from '../helpers/today-flow';
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
@@ -111,25 +111,26 @@ describe('AI on the outfit screen', () => {
       delayMs: 50,
       ranking: { ranking: [{ outfit: '2', reason: 'Better for rain.' }] },
     });
-    await renderWithApp(<OutfitSuggestion />, await appWithTwoOutfits({ aiProvider: provider }));
+    await renderWithApp(<TodayFlow />, await appWithTwoOutfits({ aiProvider: provider }));
 
-    await press('Suggest outfit');
-    expect(screen.getByText('Blue tee · Top · blue')).toBeTruthy();
+    await press('Refresh outfits');
+    expect(cardNames()[0]).toContain('Blue tee');
     expect(screen.getByText('Asking AI to rank these outfits...')).toBeTruthy();
 
-    await waitFor(() => expect(screen.getByText('Grey tee · Top · gray')).toBeTruthy());
-    expect(screen.getByText('AI note: Better for rain.')).toBeTruthy();
+    await waitFor(() => expect(cardNames()[0]).toContain('Grey tee'));
     expect(screen.queryByText('Asking AI to rank these outfits...')).toBeNull();
+    await openOutfit();
+    expect(screen.getByText('AI note: Better for rain.')).toBeTruthy();
   });
 
   it('No key: shows no AI text at all and makes no request', async () => {
     const provider = createMockAiProvider();
     await renderWithApp(
-      <OutfitSuggestion />,
+      <TodayFlow />,
       await appWithTwoOutfits({ aiKey: null, aiProvider: provider }),
     );
 
-    await press('Suggest outfit');
+    await press('Refresh outfits');
 
     expect(screen.queryByText(/AI/)).toBeNull();
     expect(provider.rankOutfits).not.toHaveBeenCalled();
@@ -137,26 +138,26 @@ describe('AI on the outfit screen', () => {
 
   it('Provider error: keeps the rule engine outfit and says AI was unavailable', async () => {
     const provider = createMockAiProvider({ error: new AiProviderError('unavailable', 'down') });
-    await renderWithApp(<OutfitSuggestion />, await appWithTwoOutfits({ aiProvider: provider }));
+    await renderWithApp(<TodayFlow />, await appWithTwoOutfits({ aiProvider: provider }));
 
-    await press('Suggest outfit');
+    await press('Refresh outfits');
 
     await waitFor(() =>
       expect(
         screen.getByText('AI was unavailable, so these outfits come from the rule engine.'),
       ).toBeTruthy(),
     );
-    expect(screen.getByText('Blue tee · Top · blue')).toBeTruthy();
+    expect(cardNames()[0]).toContain('Blue tee');
   });
 
   it('Cap reached: says the daily limit was reached', async () => {
     const app = await appWithTwoOutfits();
     await app.ai.getState().saveDailyCap('1');
-    await renderWithApp(<OutfitSuggestion />, app);
+    await renderWithApp(<TodayFlow />, app);
 
-    await press('Suggest outfit');
+    await press('Refresh outfits');
     await act(async () => app.feedback.getState().settleAi());
-    await press('Suggest outfit');
+    await press('Refresh outfits');
 
     await waitFor(() =>
       expect(

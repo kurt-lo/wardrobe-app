@@ -3,6 +3,7 @@ appId: com.wardrobe.app
 ---
 - clearState
 - launchApp
+- tapOn: Closet
 - runFlow:
     file: subflows/add-item.yaml
     env:

@@ -1,6 +1,7 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Item } from '@/domain/closet-types';
+import { layerColor } from '@/domain/theme';
 
 import { labelOf } from './labels';
 import { RADIUS, SPACING, useMinTarget, useTheme } from './theme';
@@ -26,7 +27,10 @@ export function ClosetItemCard({ item, onPress }: ClosetItemCardProps) {
       accessibilityRole="button"
       accessibilityLabel={itemAccessibilityLabel(item)}
       onPress={() => onPress(item.id)}
-      style={[styles.card, { minHeight: Math.max(72, minTarget) }]}
+      style={[
+        styles.card,
+        { minHeight: Math.max(72, minTarget), backgroundColor: layerColor(theme.card) },
+      ]}
     >
       {item.thumbnailPath ? (
         // Lists load the 300 px thumbnail, never the full photo.
@@ -37,11 +41,13 @@ export function ClosetItemCard({ item, onPress }: ClosetItemCardProps) {
           accessible={false}
         />
       ) : (
-        <View style={[styles.thumbnail, { backgroundColor: theme.surface }]} />
+        <View style={[styles.thumbnail, { backgroundColor: layerColor(theme.tile) }]} />
       )}
       <View style={styles.text}>
-        <Text style={styles.name}>{item.name}</Text>
-        <Text>
+        <Text variant="display" style={styles.name}>
+          {item.name}
+        </Text>
+        <Text style={{ color: theme.highlight }}>
           {labelOf(item.category)} · {item.color}
         </Text>
         {/* Status is spelled out, so it is not conveyed by color alone. */}
@@ -57,11 +63,13 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.lg,
+    padding: SPACING.sm,
+    marginHorizontal: SPACING.lg,
+    marginBottom: SPACING.sm,
+    borderRadius: RADIUS.lg,
   },
   thumbnail: { width: 56, height: 56, borderRadius: RADIUS.md },
   text: { marginLeft: SPACING.md, flex: 1 },
-  name: { fontSize: 16, fontWeight: '600' },
+  name: { fontSize: 18, fontWeight: '600' },
   status: { fontWeight: '600' },
 });

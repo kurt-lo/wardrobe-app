@@ -14,7 +14,7 @@ describe('Spacing and radius scale', () => {
     }
   });
 
-  it('keeps the card radius at least as large as the small one', () => {
-    expect(RADIUS.md).toBeGreaterThanOrEqual(RADIUS.sm);
+  it('keeps the card radius at least as large as the input one', () => {
+    expect(RADIUS.lg).toBeGreaterThanOrEqual(RADIUS.md);
   });
 });

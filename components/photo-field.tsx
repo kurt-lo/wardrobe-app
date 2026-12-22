@@ -1,7 +1,9 @@
 import { Image, StyleSheet, View } from 'react-native';
 
+import { layerColor } from '@/domain/theme';
+
 import { ActionButton } from './action-button';
-import { useTheme } from './theme';
+import { RADIUS, useTheme } from './theme';
 import { Text } from './themed';
 
 interface PhotoFieldProps {
@@ -30,7 +32,7 @@ export function PhotoField({
           style={styles.preview}
         />
       ) : (
-        <View style={[styles.placeholder, { backgroundColor: theme.surface }]}>
+        <View style={[styles.placeholder, { backgroundColor: layerColor(theme.tile) }]}>
           <Text>No photo</Text>
         </View>
       )}
@@ -46,11 +48,17 @@ export function PhotoField({
 
 const styles = StyleSheet.create({
   container: { marginBottom: 12 },
-  preview: { width: 160, height: 160, borderRadius: 8, marginBottom: 8, alignSelf: 'center' },
+  preview: {
+    width: 160,
+    height: 160,
+    borderRadius: RADIUS.lg,
+    marginBottom: 8,
+    alignSelf: 'center',
+  },
   placeholder: {
     width: 160,
     height: 160,
-    borderRadius: 8,
+    borderRadius: RADIUS.lg,
     marginBottom: 8,
     alignSelf: 'center',
     alignItems: 'center',

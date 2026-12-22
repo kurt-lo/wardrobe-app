@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { countActiveFilters, type ClosetFilters } from '@/domain/closet-filter';
 
-import { ActionButton } from './action-button';
 import { ClosetFilterPanel } from './closet-filter-panel';
+import { IconButton } from './icon-button';
 import { SPACING } from './theme';
 import { TextField } from './text-field';
 
@@ -13,45 +13,37 @@ interface ClosetFilterBarProps {
   colors: readonly string[];
   onChange: (patch: Partial<ClosetFilters>) => void;
   onClear: () => void;
-  onAdd: () => void;
 }
 
 /**
  * Search stays visible. The filters sit behind one button that shows how many are active, so the
- * list starts right below this bar. Add item sits next to it.
+ * list starts right below this bar.
  */
-export function ClosetFilterBar({
-  filters,
-  colors,
-  onChange,
-  onClear,
-  onAdd,
-}: ClosetFilterBarProps) {
+export function ClosetFilterBar({ filters, colors, onChange, onClear }: ClosetFilterBarProps) {
   const [open, setOpen] = useState(false);
   const active = countActiveFilters(filters);
   return (
     <View style={styles.container}>
-      <TextField
-        label="Search closet"
-        value={filters.query}
-        onChangeText={(query) => onChange({ query })}
-        placeholder="Name, brand or tag"
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-      />
       <View style={styles.row}>
-        <View style={styles.cell}>
-          <ActionButton
-            label={active > 0 ? `Filters (${active})` : 'Filters'}
-            variant="secondary"
-            expanded={open}
-            onPress={() => setOpen((value) => !value)}
+        <View style={styles.search}>
+          <TextField
+            label="Search closet"
+            hideLabel
+            value={filters.query}
+            onChangeText={(query) => onChange({ query })}
+            placeholder="Search name, brand or tag"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
           />
         </View>
-        <View style={styles.cell}>
-          <ActionButton label="Add item" onPress={onAdd} />
-        </View>
+        <IconButton
+          icon="filters"
+          label={active > 0 ? `Filters (${active})` : 'Filters'}
+          badge={active > 0 ? String(active) : undefined}
+          expanded={open}
+          onPress={() => setOpen((value) => !value)}
+        />
       </View>
       {open ? (
         <ClosetFilterPanel
@@ -67,6 +59,11 @@ export function ClosetFilterBar({
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
-  row: { flexDirection: 'row', gap: SPACING.md, marginBottom: SPACING.sm },
-  cell: { flex: 1 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  search: { flex: 1 },
 });

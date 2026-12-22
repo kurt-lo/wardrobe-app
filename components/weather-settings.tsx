@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { formatCity } from '@/domain/city';
 
 import { ActionButton } from './action-button';
 import { useWeatherStore } from './app-context';
 import { CitySearch } from './city-search';
+import { SettingsSection } from './settings-section';
 import { Text } from './themed';
 
 /** Settings section: where weather comes from, with a way to change the city. */
@@ -15,10 +16,7 @@ export function WeatherSettings() {
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        Weather location
-      </Text>
+    <SettingsSection title="Weather location">
       <Text>
         {city ? `Weather uses ${formatCity(city)}.` : 'Weather uses your device location.'}
       </Text>
@@ -44,12 +42,10 @@ export function WeatherSettings() {
           {notice}
         </Text>
       ) : null}
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { padding: 16 },
-  heading: { fontSize: 18, fontWeight: '700', marginBottom: 8 },
   note: { marginTop: 8, fontStyle: 'italic' },
 });

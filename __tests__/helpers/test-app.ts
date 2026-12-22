@@ -18,6 +18,8 @@ import { loadDailyCap } from '@/data/ai-settings';
 import { createAiService } from '@/services/ai-service';
 import type { NetworkStatus } from '@/services/expo-ai-platform';
 import { createAiStore } from '@/state/ai-store';
+import { createAppearanceStore } from '@/state/appearance-store';
+import type { AppearanceMode } from '@/domain/appearance';
 
 import {
   createFakePhotoReader,
@@ -62,6 +64,8 @@ export interface TestAppOptions {
   aiProvider?: MockAiProvider;
   /** Whether the fake device is online for features that check the network. Defaults to true. */
   online?: boolean;
+  /** Stands in for the native light or dark override. Does nothing by default. */
+  applyAppearance?: (mode: AppearanceMode) => void;
   /** Options for the fake export platform: photo files and whether sharing works. */
   exportPlatform?: Parameters<typeof createFakeArchivePlatform>[0];
 }
@@ -150,6 +154,11 @@ export async function createTestApp(
     getItemCount: () => closet.getState().items.length,
     now: () => clock.now,
   });
+  const appearance = createAppearanceStore({
+    settings: repositories.settings,
+    apply: options.applyAppearance ?? (() => undefined),
+  });
+  await appearance.getState().load();
   const services: AppServices = {
     closet,
     exporter,
@@ -158,10 +167,12 @@ export async function createTestApp(
     weather,
     ai,
     aiService,
+    appearance,
     network,
   };
   return {
     services,
+    appearance,
     closet,
     feedback,
     photos,

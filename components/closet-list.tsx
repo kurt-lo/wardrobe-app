@@ -5,6 +5,7 @@ import { distinctColors, filterItems } from '@/domain/closet-filter';
 import { logPerf } from '@/services/perf-log';
 
 import { useClosetStore } from './app-context';
+import { useBarClearance } from './bar-clearance';
 import { ClosetFilterBar } from './closet-filter-bar';
 import { ClosetItemCard } from './closet-item-card';
 import { SPACING } from './theme';
@@ -13,12 +14,11 @@ import { Text } from './themed';
 interface ClosetListProps {
   /** Shown above the search, and scrolls away with the list instead of staying pinned. */
   banner?: ReactNode;
-  onAdd: () => void;
   onOpen: (id: string) => void;
 }
 
 /** Works entirely from the on-device database, so it needs no network. */
-export function ClosetList({ banner, onAdd, onOpen }: ClosetListProps) {
+export function ClosetList({ banner, onOpen }: ClosetListProps) {
   const items = useClosetStore((state) => state.items);
   const filters = useClosetStore((state) => state.filters);
   const setFilters = useClosetStore((state) => state.setFilters);
@@ -36,6 +36,7 @@ export function ClosetList({ banner, onAdd, onOpen }: ClosetListProps) {
     };
   }, []);
 
+  const clearance = useBarClearance();
   const visible = useMemo(() => filterItems(items, filters), [items, filters]);
   const colors = useMemo(() => distinctColors(items), [items]);
 
@@ -46,6 +47,7 @@ export function ClosetList({ banner, onAdd, onOpen }: ClosetListProps) {
       renderItem={({ item }) => <ClosetItemCard item={item} onPress={onOpen} />}
       keyboardShouldPersistTaps="handled"
       testID="closet-list"
+      contentContainerStyle={{ paddingBottom: clearance }}
       ListHeaderComponent={
         <>
           {banner}
@@ -54,7 +56,6 @@ export function ClosetList({ banner, onAdd, onOpen }: ClosetListProps) {
             colors={colors}
             onChange={setFilters}
             onClear={resetFilters}
-            onAdd={onAdd}
           />
         </>
       }

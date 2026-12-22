@@ -13,11 +13,12 @@ export default function RootLayout() {
     <ThemeProvider value={navigationTheme(scheme)}>
       <AppProviders>
         <Stack screenOptions={{ animation: reducedMotion ? 'none' : 'default' }}>
-          {/* The tabs draw their own headers; these screens open above them with a back control. */}
+          {/* Every screen draws its own header. The later ones open above the tabs. */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="item/new" options={{ title: 'Add item' }} />
-          <Stack.Screen name="item/[id]" options={{ title: 'Edit item' }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="item/new" options={{ headerShown: false }} />
+          <Stack.Screen name="item/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="outfit/[key]" options={{ headerShown: false }} />
+          <Stack.Screen name="settings" options={{ headerShown: false }} />
         </Stack>
       </AppProviders>
     </ThemeProvider>

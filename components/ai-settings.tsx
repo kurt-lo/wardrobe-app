@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { ActionButton } from './action-button';
 import { useAiStore } from './app-context';
 import { TextField } from './text-field';
+import { SettingsSection } from './settings-section';
 import { Text } from './themed';
 
 export const AI_PRIVACY_NOTE =
@@ -51,10 +52,7 @@ export function AiSettings() {
   }
 
   return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        AI assistance
-      </Text>
+    <SettingsSection title="AI assistance">
       <Text>
         {enabled
           ? 'AI is on. Outfit ranking and photo analysis can use your key.'
@@ -92,12 +90,10 @@ export function AiSettings() {
           {capMessage}
         </Text>
       ) : null}
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { padding: 16 },
-  heading: { fontSize: 18, fontWeight: '700', marginBottom: 8 },
   note: { marginVertical: 8, fontStyle: 'italic' },
 });

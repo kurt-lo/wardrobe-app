@@ -84,11 +84,7 @@ describe('Export reminder banner', () => {
 describe('Compact export reminder (closet list)', () => {
   const closet = (app: Awaited<ReturnType<typeof appWithItems>>) =>
     renderWithApp(
-      <ClosetList
-        banner={<ExportReminder onExport={jest.fn()} />}
-        onAdd={jest.fn()}
-        onOpen={jest.fn()}
-      />,
+      <ClosetList banner={<ExportReminder onExport={jest.fn()} />} onOpen={jest.fn()} />,
       app,
     );
 
@@ -113,7 +109,7 @@ describe('Compact export reminder (closet list)', () => {
     await press('Dismiss reminder');
 
     expect(screen.queryByText(/never been exported/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add item' })).toBeTruthy();
+    expect(screen.getByLabelText('Search closet')).toBeTruthy();
     expect(await app.repositories.settings.get('export_reminder_dismissed_at')).not.toBeNull();
   });
 

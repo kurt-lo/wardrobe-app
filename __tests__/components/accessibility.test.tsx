@@ -4,20 +4,23 @@ import { join } from 'node:path';
 import { Platform, StyleSheet, View } from 'react-native';
 import type { ReactElement } from 'react';
 
-import ClosetScreen from '@/app/(tabs)/index';
+import ClosetScreen from '@/app/(tabs)/closet';
 import EditItemScreen from '@/app/item/[id]';
 import NewItemScreen from '@/app/item/new';
-import FavoritesScreen from '@/app/(tabs)/favorites';
-import HistoryScreen from '@/app/(tabs)/history';
-import OutfitScreen from '@/app/(tabs)/outfit';
+import OutfitsScreen from '@/app/(tabs)/outfits';
+import TodayScreen from '@/app/(tabs)/index';
+import OutfitScreen from '@/app/outfit/[key]';
 import SettingsScreen from '@/app/settings';
 import { ActionButton } from '@/components/action-button';
 import { ChipGroup } from '@/components/choice-chips';
 import { ClosetFilterBar } from '@/components/closet-filter-bar';
 import { ClosetItemCard, itemAccessibilityLabel } from '@/components/closet-item-card';
+import { IconButton } from '@/components/icon-button';
+import { ScreenHeader } from '@/components/screen-header';
 import { TextField } from '@/components/text-field';
 import { Text } from '@/components/themed';
 import { DEFAULT_FILTERS } from '@/domain/closet-filter';
+import { currentOutfit } from '@/state/feedback-store';
 import { DARK_PALETTE, LIGHT_PALETTE, minTouchTarget } from '@/domain/theme';
 
 import { renderWithApp } from '../helpers/render-app';
@@ -27,8 +30,9 @@ import { makeItem } from '../helpers/fake-ai';
 type Host = NonNullable<typeof screen.root>;
 
 const mockRouter = { push: jest.fn(), back: jest.fn() };
-let mockParams: { id?: string } = {};
+let mockParams: { id?: string; key?: string } = {};
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
 }));
@@ -47,7 +51,7 @@ afterEach(() => {
 });
 
 /** Every host element under the rendered screen. */
-function hostElements(node: Host = screen.root!, out: Host[] = []): Host[] {
+function hostElements(node: Host = screen.container, out: Host[] = []): Host[] {
   out.push(node);
   for (const child of node.children) if (typeof child !== 'string') hostElements(child, out);
   return out;
@@ -60,7 +64,7 @@ const style = (element: { props: { style?: unknown } }) =>
   StyleSheet.flatten(element.props.style as never) as Record<string, unknown>;
 const useAndroid = () => jest.replaceProperty(Platform, 'OS', 'android');
 
-async function appWithData(): Promise<TestApp & { itemId: string }> {
+async function appWithData(): Promise<TestApp & { itemId: string; outfitKey: string }> {
   const app = await createTestApp(undefined, {
     weather: { temperatureC: 14, rainProbability: 20 },
   });
@@ -95,7 +99,11 @@ async function appWithData(): Promise<TestApp & { itemId: string }> {
     ratedOn: '2026-06-15',
   });
   await app.feedback.getState().load();
-  return Object.assign(app, { itemId: created[0].id });
+  await app.feedback.getState().prepare();
+  return Object.assign(app, {
+    itemId: created[0].id,
+    outfitKey: currentOutfit(app.feedback.getState())?.key ?? '',
+  });
 }
 
 type Screen = [string, () => ReactElement, (() => Promise<unknown>) | null];
@@ -103,20 +111,21 @@ const SCREENS: Screen[] = [
   ['closet', () => <ClosetScreen />, null],
   ['add item', () => <NewItemScreen />, null],
   ['edit item', () => <EditItemScreen />, null],
+  ['today', () => <TodayScreen />, () => screen.findByRole('button', { name: /^Outfit: / })],
+  ['outfit', () => <OutfitScreen />, null],
+  ['favorites', () => <OutfitsScreen />, null],
   [
-    'suggest outfit',
-    () => <OutfitScreen />,
-    () => fireEvent.press(screen.getByRole('button', { name: 'Suggest outfit' })),
+    'history',
+    () => <OutfitsScreen />,
+    () => fireEvent.press(screen.getByRole('button', { name: 'History' })),
   ],
-  ['favorites', () => <FavoritesScreen />, null],
-  ['history', () => <HistoryScreen />, null],
   ['settings', () => <SettingsScreen />, null],
 ];
 
 describe('Screen reader support', () => {
   it.each(SCREENS)('%s: every control has a role and a label', async (_name, build, act) => {
     const app = await appWithData();
-    mockParams = { id: app.itemId };
+    mockParams = { id: app.itemId, key: app.outfitKey };
     await renderWithApp(build(), app);
     await act?.();
 
@@ -135,7 +144,7 @@ describe('Screen reader support', () => {
     '%s: every photo is labelled or hidden from the reader',
     async (_n, build, act) => {
       const app = await appWithData();
-      mockParams = { id: app.itemId };
+      mockParams = { id: app.itemId, key: app.outfitKey };
       await renderWithApp(build(), app);
       await act?.();
 
@@ -162,6 +171,7 @@ describe('Screen reader support', () => {
 describe('Touch targets and contrast', () => {
   const targets = (): [string, () => ReactElement][] => [
     ['button', () => <ActionButton label="Go" onPress={jest.fn()} />],
+    ['icon button', () => <IconButton icon="heart" label="Save" onPress={jest.fn()} />],
     ['secondary button', () => <ActionButton label="Go" variant="secondary" onPress={jest.fn()} />],
     [
       'chip',
@@ -203,7 +213,7 @@ describe('Touch targets and contrast', () => {
     ['ios', 44],
     ['android', 48],
   ] as const)(
-    'Large text filters: on %s the Filters, Add item, chip and Clear controls all meet %d',
+    'Large text filters: on %s the Filters, chip and Clear controls all meet %d',
     async (os, minimum) => {
       jest.replaceProperty(Platform, 'OS', os);
       await renderWithApp(
@@ -212,14 +222,13 @@ describe('Touch targets and contrast', () => {
           colors={['navy']}
           onChange={jest.fn()}
           onClear={jest.fn()}
-          onAdd={jest.fn()}
         />,
         await createTestApp(),
       );
       await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
 
       const found = pressables();
-      expect(found.length).toBeGreaterThan(10); // Filters, Add item, every chip and Clear filters
+      expect(found.length).toBeGreaterThan(10); // Filters, every chip and Clear filters
       for (const pressable of found) {
         expect(style(pressable).minHeight).toBeGreaterThanOrEqual(minimum);
         expect(style(pressable).height).toBeUndefined();
@@ -227,6 +236,25 @@ describe('Touch targets and contrast', () => {
       expect(style(ofType('TextInput')[0]).minHeight).toBeGreaterThanOrEqual(minimum);
     },
   );
+
+  it.each([undefined, jest.fn()])(
+    'Buttons: the header control meets the minimum',
+    async (onBack) => {
+      await renderWithApp(<ScreenHeader title="Closet" onBack={onBack} />, await createTestApp());
+      const [control] = pressables().filter((node) => node.props.accessibilityRole === 'button');
+      expect(control.props.accessibilityLabel).toBe(onBack ? 'Back' : 'Settings');
+      expect(style(control).minHeight).toBeGreaterThanOrEqual(44);
+      expect(style(control).minWidth).toBeGreaterThanOrEqual(44);
+    },
+  );
+
+  it('Buttons: a short label can carry a full accessible name', async () => {
+    await renderWithApp(
+      <ActionButton label="Remove" accessibilityLabel="Remove Tee" onPress={jest.fn()} />,
+      await createTestApp(),
+    );
+    expect(screen.getByRole('button', { name: 'Remove Tee' })).toHaveTextContent('Remove');
+  });
 
   it('Buttons: a disabled button is still full size', async () => {
     await renderWithApp(

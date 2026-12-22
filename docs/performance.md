@@ -72,6 +72,57 @@ points at its software graphics rather than the app. The earlier phone run (0 ja
 repeated for the redesign, so the "no worse than before" comparison in task 4.2 of
 `redesign-navigation-and-closet-layout` is still to be done on the phone.
 
+## Floating bar with live blur: trial on the Android emulator (not the release check)
+
+Run on 2026-12-22 on the same emulator in Expo Go, SDK 58, with the 1000-item seed. A trial layout
+(headless tabs, one blurred bar, gradient background) was compared with the previous text tabs in the
+same session. Each pass is 6 swipes down and 6 up on the closet list.
+
+| Check                        | Trial with blur                 | Previous layout                |
+| ---------------------------- | ------------------------------- | ------------------------------ |
+| Tabs switch, gradient shows  | Yes                             | Not applicable                 |
+| Blur follows the list        | Yes                             | Not applicable                 |
+| Frame time, median, 3 passes | 17, 17, 17 ms                   | 17, 17, 17 ms                  |
+| Frame time, 95th percentile  | 18, 27, 18 ms                   | 18, 18, 18 ms                  |
+| Janky frames                 | 40 of 123, 62 of 107, 68 of 102 | 39 of 122, 65 of 100, 67 of 99 |
+
+The emulator is limited by its software graphics in both layouts, so this shows that the approach
+works, not what blur costs. The comparison on the phone (task 1.2 of `glass-redesign`) is still to be
+done, and decides whether Android keeps the blur or uses the solid bar.
+
+## Finished glass design on the Android emulator (not the release check)
+
+Checked by hand on 2026-12-22 on the same emulator in Expo Go with the 1000-item seed.
+
+| Check                                                                | Result |
+| -------------------------------------------------------------------- | ------ |
+| Main screens in light and dark                                       | Pass   |
+| Today, Closet and Outfits at 200% text (dark)                        | Pass   |
+| Dark applies at once on Settings and is kept after a restart         | Pass   |
+| System follows the device when it switches between light and dark    | Pass   |
+| Bar hides with the keyboard; the last item scrolls clear of it       | Pass   |
+| Add an item; suggest, wear and see it in History; export share sheet | Pass   |
+
+Not done yet: scrolling, TalkBack and 200% text on the phone, and Reduce Transparency on iOS. The
+Maestro flows (`add-item`, `export`, `suggest-and-rate-outfit`) were updated but **not run**, because
+Maestro and an installed build of the app were missing. The hand check above follows the same main
+steps but does not replace them.
+
+## Finished glass design on the Android phone
+
+Checked on 2026-12-22 on an Android 16 phone (1080 x 2400, 60 Hz) in Expo Go, a development build, with
+real clothing photos (48 items, repeated to 1000 for scrolling). Each pass is 6 swipes down and 6 up.
+
+| Closet list, 1000 items     | Blurred bar   | Solid bar |
+| --------------------------- | ------------- | --------- |
+| Janky frames                | 0 in all 3    | 0 in both |
+| Frame time, median          | 16, 15, 16 ms | 10, 10 ms |
+| Frame time, 95th percentile | 23, 21, 22 ms | 14, 13 ms |
+
+The blur costs about 6 ms a frame but caused no janky frames, so Android keeps it. Appearance changes
+apply at once and stay on Settings, and nothing is clipped at 200% text. Not done: the comparison with
+the previous layout, and TalkBack.
+
 ## Automated checks
 
 These run in CI and are not a substitute for the device checks above:

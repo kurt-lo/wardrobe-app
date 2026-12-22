@@ -45,13 +45,21 @@ the same four checks.
 
 ## Screens and navigation
 
-A bottom tab bar holds the four main screens: **Closet**, **Suggest outfit**, **Favorites** and
-**History**. **Settings** opens from the header of each of them, and Add item and Edit item open
-above the tabs with a back control.
+A floating glass bar holds the three tabs: **Today** (ready-made outfits), **Closet** and
+**Outfits** (favorites and rating history). The round **Add item** button beside it opens the form
+from any tab. **Settings** opens from the gear on each tab, and Add item, Edit item and Settings
+open above the tabs with a back control.
 
-On the Closet tab, search is always visible. The **Filters** button opens the category, status,
-color, season and formality filters and shows how many are active, **Clear filters** resets them,
-and **Add item** sits beside it. The export reminder is a banner at the top of the list.
+The app opens on Today, with up to 10 varied outfits ready. The **Workout**, **Casual**, **Work** and
+**Formal** chips filter them, and tapping one opens it with its **Wear today**, favorite and reject
+actions. **Refresh outfits** starts over, and asks the AI to rank them when an AI key is saved.
+
+On the Closet tab, search is always visible. The round **Filters** button opens the category,
+status, color, season and formality filters and shows how many are active, and **Clear filters**
+resets them. The export reminder is a banner at the top of the list.
+
+**Settings > Appearance** chooses light, dark or the device setting. The bar turns solid when the
+device cannot blur or asks for reduced transparency.
 
 ## Performance test data
 

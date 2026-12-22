@@ -1,20 +1,23 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
-import ClosetScreen from '@/app/(tabs)/index';
+import ClosetScreen from '@/app/(tabs)/closet';
 import EditItemScreen from '@/app/item/[id]';
 import NewItemScreen from '@/app/item/new';
-import FavoritesScreen from '@/app/(tabs)/favorites';
-import HistoryScreen from '@/app/(tabs)/history';
-import OutfitScreen from '@/app/(tabs)/outfit';
+import OutfitsScreen from '@/app/(tabs)/outfits';
+import TodayScreen from '@/app/(tabs)/index';
+import OutfitScreen from '@/app/outfit/[key]';
 import SettingsScreen from '@/app/settings';
 import { EMPTY_ITEM_FORM } from '@/domain/item-form';
 
 import { renderWithApp } from '../helpers/render-app';
 import { createTestApp } from '../helpers/test-app';
+import { openOutfit } from '../helpers/today-flow';
 
 const mockRouter = { push: jest.fn(), back: jest.fn() };
-let mockParams: { id?: string } = {};
+let mockParams: { id?: string; key?: string } = {};
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
 }));
@@ -26,7 +29,7 @@ beforeEach(() => {
 });
 
 describe('closet screens', () => {
-  it('the closet screen opens the add form and an existing item', async () => {
+  it('the closet screen opens settings and an existing item', async () => {
     const app = await createTestApp();
     const saved = await app.closet
       .getState()
@@ -34,8 +37,8 @@ describe('closet screens', () => {
     if (!saved.ok) throw new Error('setup failed');
     await renderWithApp(<ClosetScreen />, app);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Add item' }));
-    expect(mockRouter.push).toHaveBeenCalledWith('/item/new');
+    await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/settings');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Tee, Top, white' }));
     expect(mockRouter.push).toHaveBeenCalledWith({
@@ -76,17 +79,59 @@ describe('closet screens', () => {
     expect(screen.getByLabelText('Search for a city')).toBeTruthy();
   });
 
-  it('the outfit, favorites and history screens render their content', async () => {
+  it('the screens above the tabs have a Back button', async () => {
     const app = await createTestApp();
-    const outfit = await renderWithApp(<OutfitScreen />, app);
-    expect(screen.getByRole('button', { name: 'Suggest outfit' })).toBeTruthy();
-    await outfit.unmount();
+    for (const build of [
+      () => <NewItemScreen />,
+      () => <EditItemScreen />,
+      () => <SettingsScreen />,
+    ]) {
+      mockRouter.back.mockClear();
+      const view = await renderWithApp(build(), app);
+      await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+      expect(mockRouter.back).toHaveBeenCalledTimes(1);
+      await view.unmount();
+    }
+  });
 
-    const favorites = await renderWithApp(<FavoritesScreen />, app);
+  it('Open an outfit: Today opens the outfit screen, which goes back after wearing it', async () => {
+    const app = await createTestApp();
+    for (const category of ['top', 'bottom', 'shoes'] as const) {
+      await app.repositories.items.create({ name: category, category, color: 'black' });
+    }
+    await app.closet.getState().load();
+    const today = await renderWithApp(<TodayScreen />, app);
+    await openOutfit();
+    const [{ params }] = mockRouter.push.mock.calls[0];
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/outfit/[key]', params });
+    await today.unmount();
+
+    mockParams = params;
+    await renderWithApp(<OutfitScreen />, app);
+    expect(screen.getByLabelText('Suggested outfit')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Wear today' }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('the outfit screen says so when the outfit is no longer suggested', async () => {
+    mockParams = { key: 'gone' };
+    await renderWithApp(<OutfitScreen />, await createTestApp());
+    expect(screen.getByText('This outfit is no longer in your suggestions.')).toBeTruthy();
+  });
+
+  it('Open history: the Outfits screen starts on favorites and switches to history', async () => {
+    await renderWithApp(<OutfitsScreen />, await createTestApp());
+    const option = (name: string) => screen.getByRole('button', { name });
     expect(screen.getByText('No favorite outfits yet.')).toBeTruthy();
-    await favorites.unmount();
+    expect(option('Favorites').props.accessibilityState).toMatchObject({ selected: true });
 
-    await renderWithApp(<HistoryScreen />, app);
+    await fireEvent.press(option('History'));
+
     expect(screen.getByText('No ratings yet.')).toBeTruthy();
+    expect(option('History').props.accessibilityState).toMatchObject({ selected: true });
+    // Marked by weight as well as by the fill.
+    expect(StyleSheet.flatten(screen.getByText('History').props.style)).toMatchObject({
+      fontFamily: 'Figtree_700Bold',
+    });
   });
 });

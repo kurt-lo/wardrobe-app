@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { ClosetList } from '@/components/closet-list';
-import { OutfitSuggestion } from '@/components/outfit-suggestion';
 import { saveDailyCap } from '@/data/ai-settings';
 import { EMPTY_ITEM_FORM } from '@/domain/item-form';
 import { AiProviderError } from '@/services/ai-provider';
@@ -10,6 +9,7 @@ import { currentOutfit } from '@/state/feedback-store';
 import { createMockAiProvider, SECRET_KEY } from '../helpers/fake-ai';
 import { renderWithApp } from '../helpers/render-app';
 import { createTestApp, TEST_NOW, type TestApp } from '../helpers/test-app';
+import { openOutfit, outfitCards, TodayFlow } from '../helpers/today-flow';
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
@@ -40,7 +40,7 @@ async function offlineApp(options: { aiKey?: string | null } = {}): Promise<Test
 describe('Offline: the network is off', () => {
   it('the closet lists, adds and edits items with no network', async () => {
     const app = await offlineApp();
-    await renderWithApp(<ClosetList onAdd={jest.fn()} onOpen={jest.fn()} />, app);
+    await renderWithApp(<ClosetList onOpen={jest.fn()} />, app);
     expect(screen.getByText('Blue tee')).toBeTruthy();
 
     const added = await app.closet
@@ -52,13 +52,12 @@ describe('Offline: the network is off', () => {
 
   it('rule-based outfits are suggested, with no weather and an AI key that cannot be reached', async () => {
     const app = await offlineApp();
-    await renderWithApp(<OutfitSuggestion />, app);
+    await renderWithApp(<TodayFlow />, app);
 
-    await press('Suggest outfit');
+    await press('Refresh outfits');
     await app.feedback.getState().settleAi();
 
-    expect(screen.getByLabelText('Suggested outfit')).toBeTruthy();
-    expect(screen.getByText(/Blue tee/)).toBeTruthy();
+    expect(outfitCards()).toHaveLength(2);
     await waitFor(() =>
       expect(
         screen.getByText('AI was unavailable, so these outfits come from the rule engine.'),
@@ -69,10 +68,10 @@ describe('Offline: the network is off', () => {
 
   it('wear logging works: the item and the history are updated on the device', async () => {
     const app = await offlineApp();
-    await renderWithApp(<OutfitSuggestion />, app);
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, app);
+    await openOutfit();
 
-    await press('Log as worn today');
+    await press('Wear today');
 
     expect(screen.getByText('Logged as worn today.')).toBeTruthy();
     const items = await app.repositories.items.list();
@@ -85,8 +84,8 @@ describe('Offline: the network is off', () => {
 
   it('favorites and rejecting work', async () => {
     const app = await offlineApp();
-    await renderWithApp(<OutfitSuggestion />, app);
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, app);
+    await openOutfit();
 
     await press('Save to favorites');
     expect(screen.getByText('Saved to favorites.')).toBeTruthy();
@@ -163,9 +162,9 @@ describe('Cap reached: the daily AI limit is used up', () => {
     const app = await cappedApp();
     await app.feedback.getState().suggest();
     await app.feedback.getState().settleAi();
-    await renderWithApp(<OutfitSuggestion />, app);
+    await renderWithApp(<TodayFlow />, app);
 
-    await press('Suggest outfit');
+    await press('Refresh outfits');
     await app.feedback.getState().settleAi();
 
     await waitFor(() =>
@@ -175,7 +174,8 @@ describe('Cap reached: the daily AI limit is used up', () => {
         ),
       ).toBeTruthy(),
     );
-    await press('Log as worn today');
+    await openOutfit();
+    await press('Wear today');
     expect(screen.getByText('Logged as worn today.')).toBeTruthy();
   });
 

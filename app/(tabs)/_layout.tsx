@@ -1,50 +1,45 @@
-import { Tabs } from 'expo-router';
+import { BlurTargetView } from 'expo-blur';
+import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
+import { useRef, useState, type ComponentRef } from 'react';
+import { StyleSheet, type View } from 'react-native';
 
-import { SettingsLink } from '@/components/settings-link';
-import { TabLabel } from '@/components/tab-label';
-import { useMinTarget, useTheme } from '@/components/theme';
+import { Backdrop } from '@/components/backdrop';
+import { BarClearanceContext } from '@/components/bar-clearance';
+import { FloatingBar, type BarTab } from '@/components/floating-bar';
 
-/** The four top-level screens, in a bottom tab bar. Settings is reached from the header. */
+const TABS: readonly BarTab[] = [
+  { name: 'index', label: 'Today', icon: 'today' },
+  { name: 'closet', label: 'Closet', icon: 'closet' },
+  { name: 'outfits', label: 'Outfits', icon: 'outfits' },
+];
+
+/** The three main screens under a floating bar. The app opens on Today, the `/` route. */
 export default function TabsLayout() {
-  const theme = useTheme();
-  const minTarget = useMinTarget();
+  // Android blurs only what is inside a blur target, so all screens share one.
+  const blurTarget = useRef<ComponentRef<typeof View> | null>(null);
+  const [clearance, setClearance] = useState(0);
   return (
-    <Tabs
-      screenOptions={{
-        headerRight: () => <SettingsLink />,
-        tabBarActiveTintColor: theme.accent,
-        tabBarInactiveTintColor: theme.text,
-        // No fixed height: the bar grows when large system text wraps a label to a second line.
-        tabBarStyle: {
-          height: undefined,
-          minHeight: minTarget,
-          backgroundColor: theme.background,
-          borderTopColor: theme.border,
-        },
-        tabBarItemStyle: { minHeight: minTarget, justifyContent: 'center' },
-        // Text-only tabs: there is no icon, so hide the icon slot.
-        tabBarIcon: () => null,
-        tabBarIconStyle: { display: 'none' },
-        tabBarLabel: ({ focused, color, children }) => (
-          <TabLabel focused={focused} color={color}>
-            {children}
-          </TabLabel>
-        ),
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: 'Closet', tabBarAccessibilityLabel: 'Closet' }} />
-      <Tabs.Screen
-        name="outfit"
-        options={{ title: 'Suggest outfit', tabBarAccessibilityLabel: 'Suggest outfit' }}
-      />
-      <Tabs.Screen
-        name="favorites"
-        options={{ title: 'Favorites', tabBarAccessibilityLabel: 'Favorites' }}
-      />
-      <Tabs.Screen
-        name="history"
-        options={{ title: 'History', tabBarAccessibilityLabel: 'History' }}
-      />
-    </Tabs>
+    <BarClearanceContext.Provider value={clearance}>
+      {/* Back retraces the tabs the user visited. */}
+      <Tabs style={styles.fill} options={{ backBehavior: 'history' }}>
+        <BlurTargetView ref={blurTarget} style={styles.fill}>
+          <Backdrop />
+          <TabSlot style={styles.slot} />
+        </BlurTargetView>
+        <FloatingBar tabs={TABS} blurTarget={blurTarget} onClearanceChange={setClearance} />
+        {/* Declares the routes. The bar above is what the user sees. */}
+        <TabList style={styles.routes}>
+          <TabTrigger name="index" href="/" />
+          <TabTrigger name="closet" href="/closet" />
+          <TabTrigger name="outfits" href="/outfits" />
+        </TabList>
+      </Tabs>
+    </BarClearanceContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  slot: { flex: 1, backgroundColor: 'transparent' },
+  routes: { display: 'none' },
+});
