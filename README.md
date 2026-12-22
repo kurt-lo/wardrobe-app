@@ -123,6 +123,16 @@ drive a real app, so they are not part of `npm test` or CI.
 - The AI key lives in secure storage only. Never put it in SQLite, logs or exports.
 - Every record carries a `user_id`.
 
+## iPhone without a paid Apple account
+
+1. Push a tag that starts with `ios-`, for example `git tag ios-1` and `git push origin ios-1`. GitHub
+   builds an unsigned app (`.github/workflows/ios-sideload.yml`).
+2. On GitHub, open **Actions**, then the finished run, and download **Wardrobe-ipa**. Unzip it to get
+   `Wardrobe.ipa`.
+3. Install it over USB with [Sideloadly](https://sideloadly.io/) and a free Apple ID. The app stops
+   opening after 7 days unless it is installed again or refreshed by Sideloadly. Install over the
+   existing app: deleting the app deletes the closet.
+
 ## Release process
 
 - Every pull request runs typecheck, lint, format check and tests with coverage in GitHub Actions
