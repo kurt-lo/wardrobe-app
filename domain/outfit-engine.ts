@@ -33,6 +33,8 @@ export const FALLBACK_PRUNE_TOP_N = 24;
 /** At most this many accessories, never two of the same type. */
 export const MAX_ACCESSORIES = 2;
 export const DEFAULT_RESULT_LIMIT = 20;
+/** With `varied`, how many outfits one top, bottom or dress may appear in while others are left. */
+export const MAX_USES_PER_MAIN_ITEM = 2;
 
 // ---------------------------------------------------------------------------------------------
 // Types
@@ -74,6 +76,12 @@ export interface NoValidOutfit {
   message: string;
 }
 
+/** The clothes that carry an outfit: the top and bottom, or the dress. */
+export const mainItems = (items: readonly Item[]): Item[] =>
+  items.filter(
+    ({ category }) => category === 'top' || category === 'bottom' || category === 'dress',
+  );
+
 export interface OutfitSuggestions {
   kind: 'ok';
   outfits: SuggestedOutfit[];
@@ -95,6 +103,11 @@ export interface EngineInput {
   /** Keys of outfits the user already rejected. */
   rejected?: ReadonlySet<string>;
   limit?: number;
+  /**
+   * Lists only outfits with a different top and bottom, or a different dress, instead of near copies
+   * that change just the shoes. A rejected pairing comes back only when nothing else is left.
+   */
+  varied?: boolean;
   pruneTopN?: number;
   /**
    * Recent-wear handling. Leave out to ignore wear history. Recently worn items score lower, and are
@@ -333,16 +346,53 @@ export function suggestOutfits(input: EngineInput): SuggestionResult {
   const wornKeys = input.recentWear?.wornOutfitKeys ?? new Set<string>();
   const outfits: SuggestedOutfit[] = [];
   const repeats: SuggestedOutfit[] = [];
-  for (const core of cores) {
-    if (outfits.length >= limit) break;
-    const outfit = withAccessories(core);
-    if (rejected.has(outfit.key)) continue;
-    if (wornKeys.has(outfit.key)) {
-      // Identical to an outfit worn within the window: kept only if nothing else is left.
-      repeats.push({ ...outfit, includesRecentlyWorn: true });
-    } else {
-      outfits.push(outfit);
+  /** Adds the best cores that pass `accept`, up to the limit. */
+  const collect = (
+    accept: (core: SuggestedOutfit) => boolean,
+    onAdded?: (core: SuggestedOutfit) => void,
+  ) => {
+    for (const core of cores) {
+      if (outfits.length >= limit) break;
+      if (!accept(core)) continue;
+      const outfit = withAccessories(core);
+      if (rejected.has(outfit.key)) continue;
+      if (wornKeys.has(outfit.key)) {
+        // Identical to an outfit worn within the window: kept only if nothing else is left.
+        if (!repeats.some(({ key }) => key === outfit.key)) {
+          repeats.push({ ...outfit, includesRecentlyWorn: true });
+        }
+      } else {
+        outfits.push(outfit);
+        onAdded?.(core);
+      }
     }
+  };
+
+  if (input.varied) {
+    const rejectedIds = [...rejected].map((key) => new Set(key.split('|')));
+    const wasRejected = (base: Item[]) =>
+      rejectedIds.some((ids) => base.every((item) => ids.has(item.id)));
+    const usedBases = new Set<string>();
+    const uses = new Map<string, number>();
+    const isNew = (core: SuggestedOutfit) => !usedBases.has(outfitKey(mainItems(core.items)));
+    const remember = (core: SuggestedOutfit) => {
+      const base = mainItems(core.items);
+      usedBases.add(outfitKey(base));
+      for (const item of base) uses.set(item.id, (uses.get(item.id) ?? 0) + 1);
+    };
+    // First spread the clothes out, then fill up with any new pairing.
+    collect((core) => {
+      const base = mainItems(core.items);
+      return (
+        isNew(core) &&
+        !wasRejected(base) &&
+        base.every((item) => (uses.get(item.id) ?? 0) < MAX_USES_PER_MAIN_ITEM)
+      );
+    }, remember);
+    collect((core) => isNew(core) && !wasRejected(mainItems(core.items)), remember);
+    if (outfits.length === 0) collect(isNew, remember);
+  } else {
+    collect(() => true);
   }
   if (outfits.length === 0) outfits.push(...repeats.slice(0, limit));
   if (outfits.length === 0) {

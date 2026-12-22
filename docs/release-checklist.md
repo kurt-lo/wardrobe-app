@@ -23,17 +23,23 @@ Run before every release build goes to the stores. Record results in `docs/perfo
 - [ ] VoiceOver (iOS) and TalkBack (Android): add an item, suggest and rate an outfit, and export,
       using only the screen reader.
 - [ ] System text size at the maximum (200%): every screen is usable and no control is clipped,
-      including the four tab labels, the Filters panel and the export reminder banner.
+      including the current tab's name, the Filters panel and the export reminder banner.
 - [ ] Light and dark appearance: every screen is readable in both.
+- [ ] Settings > Appearance: Dark and Light override the device at once and after a restart, and
+      System follows the device again.
+- [ ] Reduce Transparency on (iOS): the floating bar is solid and every tab still works.
 - [ ] Reduced motion on: screen transitions do not animate.
 
 ## Navigation and layout
 
-- [ ] The bottom tab bar shows Closet, Suggest outfit, Favorites and History on every tab, and the
-      current tab is bold and underlined.
-- [ ] Settings opens from the header on each tab, and back returns to the same tab.
-- [ ] The Closet tab starts with search, Filters and Add item; the Filters button shows the number
-      of active filters while the panel is closed, and Clear filters empties them.
+- [ ] The floating bar shows Today, Closet and Outfits on every tab, and the current tab shows its
+      name in bold. The app opens on Today with outfits ready.
+- [ ] The round Add item button opens the form from each tab, and back returns to the same tab.
+- [ ] The gear opens Settings from each tab, and back returns to the same tab.
+- [ ] Outfits switches between Favorites and History, and keeps the choice when changing tabs.
+- [ ] The last item of a long list scrolls clear of the bar, and the bar hides while typing.
+- [ ] The Closet tab starts with search and Filters; the Filters button shows the number of active
+      filters while the panel is closed, and Clear filters empties them.
 - [ ] With an export reminder due, the banner scrolls away with the list.
 
 ## Privacy

@@ -27,6 +27,11 @@ import type { AiService, RankOutcome } from '@/services/ai-service';
 
 import type { ClosetState } from './closet-store';
 
+/** How many outfits are kept ready. */
+export const READY_OUTFITS = 10;
+/** Ready outfits are prepared again after this long, so they follow the weather. */
+export const READY_FOR_HOURS = 3;
+
 export interface FeedbackDeps {
   outfits: Pick<OutfitRepository, 'create' | 'findByItemIds' | 'setFavorite' | 'list' | 'getMany'>;
   ratings: Pick<RatingRepository, 'create' | 'list' | 'delete'>;
@@ -46,7 +51,7 @@ export interface FeedbackState {
   /** The latest engine result, or null before the first request. */
   result: SuggestionResult | null;
   weather: Weather | null;
-  /** Keys of outfits rejected since the last fresh request. */
+  /** Keys of outfits rejected today, until the user asks for a fresh list. */
   rejected: ReadonlySet<string>;
   ratings: Rating[];
   favorites: Outfit[];
@@ -66,15 +71,23 @@ export interface FeedbackState {
   settleAi(): Promise<void>;
   /** Loads the outfits that ratings refer to, for the history view. */
   loadHistory(): Promise<void>;
-  setOccasion(occasion: Occasion | null): void;
+  /** Filters the outfits. Uses the weather already known and never asks the AI. */
+  setOccasion(occasion: Occasion | null): Promise<void>;
+  /**
+   * Makes sure outfits are ready, without the user asking: on the first call, on a new day, after a
+   * few hours, and when the closet changed. It never uses an AI call, and it asks for the weather
+   * (and so the location) only once the closet can make an outfit.
+   */
+  prepare(): Promise<void>;
   /** A fresh request: forgets earlier rejections. Resolves once the rule engine result is shown. */
   suggest(): Promise<void>;
+  // The actions apply to the given outfit, or to the first one.
   /** Saves the outfit as a favorite and records a liked rating for it, once. */
-  saveFavorite(): Promise<void>;
+  saveFavorite(outfit?: SuggestedOutfit): Promise<void>;
   /** Records a worn rating for today and updates each item's last worn date. */
-  logWorn(): Promise<void>;
-  /** Records a disliked rating and moves on to the next outfit. */
-  reject(): Promise<void>;
+  logWorn(outfit?: SuggestedOutfit): Promise<void>;
+  /** Records a disliked rating and replaces the outfit with another. */
+  reject(outfit?: SuggestedOutfit): Promise<void>;
   removeFavorite(outfitId: string): Promise<void>;
   deleteRating(ratingId: string): Promise<void>;
   /** The preference profile, rebuilt only when ratings, items or the date change. */
@@ -93,6 +106,10 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
   // Outfit keys in the order the AI chose, applied to every later result until the next fresh request.
   let aiOrder: string[] = [];
   let aiTask: Promise<void> = Promise.resolve();
+  // What the shown outfits were made from, to know when they are out of date.
+  let usedItems: Item[] | null = null;
+  let weatherAskedAt: Date | null = null;
+  let preparing: Promise<void> | null = null;
   let profileCache: {
     ratings: Rating[];
     items: Item[];
@@ -132,7 +149,7 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
     };
 
     /** Runs the engine against the current closet, settings, history and ratings. */
-    const regenerate = async () => {
+    const makeOutfits = async (withWeather?: Weather | null): Promise<SuggestionResult> => {
       const [thresholds, windowDays] = await Promise.all([
         loadThresholds(deps.settings),
         loadRecentWearDays(deps.settings),
@@ -147,10 +164,13 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
           )
           .map((rating) => outfitKey(rating.itemIds.map((id) => ({ id })))),
       );
-      const { occasion, weather, rejected } = get();
+      const { occasion, rejected } = get();
+      const weather = withWeather === undefined ? get().weather : withWeather;
+      const { items } = deps.closet.getState();
+      usedItems = items;
 
-      const suggested = suggestOutfits({
-        items: deps.closet.getState().items,
+      return suggestOutfits({
+        items,
         weather,
         occasion,
         season: null, // not decided yet: see the season note in the group 5 summary
@@ -159,9 +179,12 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
         rejected,
         recentWear: { windowDays, wornOutfitKeys },
         profile: getProfile(),
+        varied: true,
+        limit: READY_OUTFITS,
       });
-      set({ result: orderByAi(suggested) });
     };
+
+    const regenerate = async () => set({ result: orderByAi(await makeOutfits()) });
 
     /** Moves the outfits the AI ranked to the front, in its order. Others keep the rule order. */
     function orderByAi(result: SuggestionResult): SuggestionResult {
@@ -188,6 +211,10 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
         outcome = { status: 'failed', reason: 'error' };
       }
       if (id !== generation) return; // the user asked again, and that request owns the state
+      if (get().occasion !== occasion) {
+        set({ aiStatus: 'idle' }); // ranked for another filter
+        return;
+      }
 
       if (outcome.status === 'ranked') {
         aiOrder = outcome.outfits.map((outfit) => outfit.key);
@@ -204,15 +231,58 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
       set({ aiStatus: 'idle' });
     };
 
-    /** Stores the outfit on screen (once, however many actions are taken on it). */
-    const persistCurrent = async (): Promise<{ outfit: Outfit; shown: SuggestedOutfit } | null> => {
-      const shown = currentOutfit(get());
+    /** Stores the outfit (once, however many actions are taken on it). */
+    const persist = async (
+      shown: SuggestedOutfit | null = currentOutfit(get()),
+    ): Promise<{ outfit: Outfit; shown: SuggestedOutfit } | null> => {
       if (!shown) return null;
       const itemIds = shown.items.map((item) => item.id);
       const outfit =
         (await deps.outfits.findByItemIds(itemIds)) ??
         (await deps.outfits.create({ occasion: get().occasion, itemIds }));
       return { outfit, shown };
+    };
+
+    const askWeather = () => {
+      weatherAskedAt = deps.now();
+      return deps.getWeather();
+    };
+
+    const isUpToDate = (): boolean => {
+      if (weatherAskedAt === null || get().result === null) return false;
+      const now = deps.now();
+      return (
+        toLocalDateString(weatherAskedAt) === toLocalDateString(now) &&
+        now.getTime() - weatherAskedAt.getTime() < READY_FOR_HOURS * 60 * 60 * 1000
+      );
+    };
+
+    const prepareNow = async () => {
+      if (isUpToDate()) {
+        if (usedItems !== deps.closet.getState().items) await regenerate();
+        return;
+      }
+      // Outfits turned down today stay away, also after the app was closed.
+      const rejected = new Set(
+        get()
+          .ratings.filter((rating) => rating.value === 'disliked' && rating.ratedOn === today())
+          .map((rating) => outfitKey(rating.itemIds.map((id) => ({ id })))),
+      );
+      const id = (generation += 1);
+      aiOrder = [];
+      set({ rejected, aiReasons: {}, aiNotice: null, aiStatus: 'idle' });
+      // Weather only narrows the choice, so a closet that has no outfit without it has none with it.
+      if (get().result?.kind !== 'ok') {
+        const possible = await makeOutfits(null);
+        if (possible.kind !== 'ok') {
+          set({ weather: null, result: possible });
+          return;
+        }
+      }
+      const weather = await askWeather();
+      if (id !== generation) return;
+      set({ weather });
+      await regenerate();
     };
 
     const rate = async (value: RatingValue, outfit: Outfit, shown: SuggestedOutfit) => {
@@ -254,7 +324,18 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
       },
       getProfile,
 
-      setOccasion: (occasion) => set({ occasion }),
+      async setOccasion(occasion) {
+        aiOrder = [];
+        set({ occasion, notice: null, aiReasons: {}, aiNotice: null });
+        if (get().result) await regenerate();
+      },
+
+      prepare() {
+        preparing ??= prepareNow().finally(() => {
+          preparing = null;
+        });
+        return preparing;
+      },
 
       async suggest() {
         generation += 1;
@@ -266,7 +347,7 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
           aiReasons: {},
           aiNotice: null,
           aiStatus: 'idle',
-          weather: await deps.getWeather(),
+          weather: await askWeather(),
         });
         if (id !== generation) return; // a newer request started while the weather was loading
         await regenerate();
@@ -284,8 +365,8 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
         }
       },
 
-      async saveFavorite() {
-        const stored = await persistCurrent();
+      async saveFavorite(chosen) {
+        const stored = await persist(chosen);
         if (!stored) return;
         if (!stored.outfit.isFavorite) {
           await deps.outfits.setFavorite(stored.outfit.id, true);
@@ -295,8 +376,8 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
         set({ notice: 'Saved to favorites.' });
       },
 
-      async logWorn() {
-        const stored = await persistCurrent();
+      async logWorn(chosen) {
+        const stored = await persist(chosen);
         if (!stored) return;
         const wornOn = today();
         await rate('worn', stored.outfit, stored.shown);
@@ -309,8 +390,8 @@ export function createFeedbackStore(deps: FeedbackDeps): StoreApi<FeedbackState>
         await regenerate();
       },
 
-      async reject() {
-        const stored = await persistCurrent();
+      async reject(chosen) {
+        const stored = await persist(chosen);
         if (!stored) return;
         await rate('disliked', stored.outfit, stored.shown);
         await refresh();

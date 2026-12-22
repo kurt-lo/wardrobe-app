@@ -21,28 +21,39 @@ import {
   createExpoPhotoReader,
 } from '@/services/expo-ai-platform';
 import { createGeminiProvider } from '@/services/gemini-provider';
+import { applyNativeAppearance } from '@/services/native-appearance';
 import { createAiService } from '@/services/ai-service';
 import { createExpoPhotoPlatform } from '@/services/expo-photo-platform';
 import { createOpenMeteoClient } from '@/services/open-meteo-client';
 import { createPhotoService } from '@/services/photo-service';
 import { createWeatherService } from '@/services/weather-service';
 import { createAiStore } from '@/state/ai-store';
+import { createAppearanceStore } from '@/state/appearance-store';
 import { createClosetStore } from '@/state/closet-store';
 import { createFeedbackStore } from '@/state/feedback-store';
 import { createWeatherStore, weatherForSuggestions } from '@/state/weather-store';
 
 import { AppServicesProvider, type AppServices } from './app-context';
+import { loadFonts } from './fonts';
+import { Backdrop } from './backdrop';
 import { useTheme } from './theme';
 import { Text } from './themed';
 
 async function startApp(): Promise<AppServices> {
   logPerf('start_app');
+  const fonts = loadFonts();
   // A run with EXPO_PUBLIC_PERF_SEED uses its own database file, so test items never mix with the
   // user's real closet.
   const seedTarget = perfSeedCount(process.env.EXPO_PUBLIC_PERF_SEED);
   const db = await openExpoDatabase(seedTarget > 0 ? PERF_DATABASE_NAME : undefined);
   await migrate(db);
   const repositories = createTrackedRepositories(db, () => new Date());
+  // First, so that no main screen is drawn in the wrong appearance.
+  const appearance = createAppearanceStore({
+    settings: repositories.settings,
+    apply: applyNativeAppearance,
+  });
+  await appearance.getState().load();
   if (seedTarget > 0) {
     const added = await seedForPerformance(
       { items: repositories.items, makeThumbnails: makeExpoThumbnails },
@@ -85,6 +96,7 @@ async function startApp(): Promise<AppServices> {
     ai: aiService,
   });
   await feedback.getState().load();
+  await fonts;
   logPerf('services_ready');
   const exporter = createExportStore({
     service: createExportService({
@@ -106,6 +118,7 @@ async function startApp(): Promise<AppServices> {
     weather,
     ai,
     aiService,
+    appearance,
     network: createExpoNetworkStatus(),
   };
 }
@@ -124,15 +137,17 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   if (error) {
     return (
-      <View style={[styles.centered, { backgroundColor: theme.background }]}>
+      <View style={styles.centered}>
+        <Backdrop />
         <Text accessibilityRole="alert">Could not open your closet: {error}</Text>
       </View>
     );
   }
   if (!services) {
     return (
-      <View style={[styles.centered, { backgroundColor: theme.background }]}>
-        <ActivityIndicator accessibilityLabel="Loading your closet" />
+      <View style={styles.centered}>
+        <Backdrop />
+        <ActivityIndicator accessibilityLabel="Loading your closet" color={theme.accent} />
       </View>
     );
   }

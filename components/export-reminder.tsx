@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { ActionButton } from './action-button';
 import { useExportStore } from './app-context';
-import { RADIUS, SPACING, useTheme } from './theme';
+import { Card } from './card';
+import { SPACING } from './theme';
 import { Text } from './themed';
 
 /**
@@ -11,7 +12,6 @@ import { Text } from './themed';
  * system notifications. Renders nothing when no reminder is due.
  */
 export function ExportReminder({ onExport }: { onExport: () => void }) {
-  const theme = useTheme();
   const reminder = useExportStore((state) => state.reminder);
   const refresh = useExportStore((state) => state.refresh);
   const dismiss = useExportStore((state) => state.dismiss);
@@ -22,7 +22,7 @@ export function ExportReminder({ onExport }: { onExport: () => void }) {
 
   if (!reminder) return null;
   return (
-    <View style={[styles.banner, { borderColor: theme.accent }]} accessibilityRole="alert">
+    <Card style={styles.banner} accessibilityRole="alert">
       <Text style={styles.text}>{reminder}</Text>
       <View style={styles.actions}>
         <View style={styles.action}>
@@ -32,17 +32,15 @@ export function ExportReminder({ onExport }: { onExport: () => void }) {
           <ActionButton label="Dismiss reminder" onPress={dismiss} variant="secondary" />
         </View>
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   banner: {
     marginHorizontal: SPACING.lg,
-    marginTop: SPACING.sm,
+    marginBottom: SPACING.sm,
     padding: SPACING.md,
-    borderWidth: 1,
-    borderRadius: RADIUS.md,
   },
   text: { marginBottom: SPACING.sm },
   // The two actions share one row, so the banner is a message and one line of buttons.

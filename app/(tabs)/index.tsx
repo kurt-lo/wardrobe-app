@@ -1,18 +1,17 @@
-import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { useIsFocused, useRouter } from 'expo-router';
 
-import { ClosetList } from '@/components/closet-list';
-import { ExportReminder } from '@/components/export-reminder';
+import { ReadyOutfits } from '@/components/ready-outfits';
+import { ScreenHeader } from '@/components/screen-header';
 
-export default function ClosetScreen() {
+export default function TodayScreen() {
   const router = useRouter();
   return (
-    <View style={{ flex: 1 }}>
-      <ClosetList
-        banner={<ExportReminder onExport={() => router.push('/settings')} />}
-        onAdd={() => router.push('/item/new')}
-        onOpen={(id) => router.push({ pathname: '/item/[id]', params: { id } })}
+    <>
+      <ScreenHeader title="Today" />
+      <ReadyOutfits
+        active={useIsFocused()}
+        onOpen={(key) => router.push({ pathname: '/outfit/[key]', params: { key } })}
       />
-    </View>
+    </>
   );
 }

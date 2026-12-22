@@ -15,6 +15,7 @@ import { ActionButton } from './action-button';
 import { ChipGroup } from './choice-chips';
 import { PhotoField } from './photo-field';
 import { TextField } from './text-field';
+import { SPACING } from './theme';
 
 interface ItemFormProps {
   values: ItemFormValues;
@@ -136,5 +137,5 @@ export function ItemForm({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16 },
+  content: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.lg },
 });

@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 
 import type { Rating } from '@/domain/closet-types';
 
 import { ActionButton } from './action-button';
 import { useFeedbackStore } from './app-context';
 import { labelOf } from './labels';
+import { useBarClearance } from './bar-clearance';
+import { SavedOutfitCard } from './saved-outfit-card';
 import { SPACING } from './theme';
 import { Text } from './themed';
 
@@ -29,8 +31,11 @@ export function RatingHistoryList() {
     void loadHistory();
   }, [loadHistory]);
 
+  const clearance = useBarClearance();
+
   return (
     <FlatList
+      contentContainerStyle={{ paddingBottom: clearance }}
       data={ratings}
       keyExtractor={(rating) => rating.id}
       ListEmptyComponent={<Text style={styles.empty}>No ratings yet.</Text>}
@@ -41,16 +46,19 @@ export function RatingHistoryList() {
           : `${rating.itemIds.length} items`;
         const title = `${labelOf(rating.value)} on ${rating.ratedOn}`;
         return (
-          <View style={styles.row} accessibilityLabel={`${title}: ${names}`}>
-            <Text style={styles.title}>{title}</Text>
+          <SavedOutfitCard label={`${title}: ${names}`} items={outfit?.items ?? []}>
+            <Text variant="display" style={styles.title}>
+              {title}
+            </Text>
             <Text>{names}</Text>
             <Text style={styles.context}>{contextText(rating)}</Text>
             <ActionButton
-              label={`Delete ${rating.value} rating from ${rating.ratedOn}: ${names}`}
+              label="Delete"
+              accessibilityLabel={`Delete ${rating.value} rating from ${rating.ratedOn}: ${names}`}
               onPress={() => deleteRating(rating.id)}
               variant="secondary"
             />
-          </View>
+          </SavedOutfitCard>
         );
       }}
     />
@@ -59,7 +67,6 @@ export function RatingHistoryList() {
 
 const styles = StyleSheet.create({
   empty: { padding: SPACING.xl, textAlign: 'center' },
-  row: { padding: SPACING.lg },
-  title: { fontSize: 16, fontWeight: '600' },
+  title: { fontSize: 18, fontWeight: '600' },
   context: { marginBottom: 4 },
 });

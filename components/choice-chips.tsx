@@ -1,7 +1,9 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { layerColor } from '@/domain/theme';
+
 import { labelOf } from './labels';
-import { useMinTarget, useTheme } from './theme';
+import { RADIUS, SPACING, useMinTarget, useTheme } from './theme';
 import { Text } from './themed';
 
 interface ChipGroupProps<T extends string> {
@@ -42,7 +44,12 @@ export function ChipGroup<T extends string>({
               onPress={() => onToggle(option)}
               style={[
                 styles.chip,
-                { minHeight: minTarget, minWidth: minTarget, borderColor: theme.border },
+                {
+                  minHeight: minTarget,
+                  minWidth: minTarget,
+                  borderColor: theme.border,
+                  backgroundColor: layerColor(theme.chip),
+                },
                 isSelected && { backgroundColor: theme.accent, borderColor: theme.accent },
               ]}
             >
@@ -70,16 +77,16 @@ export function ChipGroup<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  group: { marginBottom: 12 },
+  group: { marginBottom: SPACING.md },
   label: { fontSize: 14, fontWeight: '600', marginBottom: 6 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 22,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    marginRight: 8,
+    marginRight: SPACING.sm,
   },
   chipText: { fontSize: 15 },
   error: { marginTop: 4 },

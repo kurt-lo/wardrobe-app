@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { applySuggestionToForm } from '@/domain/photo-analysis';
 import {
@@ -14,6 +15,7 @@ import { ActionButton } from './action-button';
 import { AnalyzePhoto } from './analyze-photo';
 import { useClosetStore, usePhotos } from './app-context';
 import { ItemForm } from './item-form';
+import { SPACING } from './theme';
 import { Text } from './themed';
 
 interface ItemEditorProps {
@@ -28,6 +30,7 @@ export const CAMERA_DENIED_MESSAGE =
 
 export function ItemEditor({ itemId, onDone }: ItemEditorProps) {
   const photos = usePhotos();
+  const insets = useSafeAreaInsets();
   const existing = useClosetStore((state) => state.items.find((item) => item.id === itemId));
   const saveItem = useClosetStore((state) => state.saveItem);
   const deleteItem = useClosetStore((state) => state.deleteItem);
@@ -146,7 +149,7 @@ export function ItemEditor({ itemId, onDone }: ItemEditorProps) {
           />
         }
       />
-      <View style={styles.actions}>
+      <View style={[styles.actions, { paddingBottom: insets.bottom + SPACING.sm }]}>
         <ActionButton label="Cancel" onPress={onDone} variant="secondary" />
         {existing ? (
           <ActionButton label="Delete item" onPress={confirmDelete} variant="danger" />
@@ -158,6 +161,6 @@ export function ItemEditor({ itemId, onDone }: ItemEditorProps) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  actions: { paddingHorizontal: 16, paddingBottom: 16 },
+  actions: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
 });

@@ -3,6 +3,7 @@ appId: com.wardrobe.app
 ---
 - clearState
 - launchApp
+- tapOn: Closet
 - assertVisible: Your closet is empty. Add your first item.
 - runFlow:
     file: subflows/add-item.yaml

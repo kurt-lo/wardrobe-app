@@ -3,6 +3,7 @@ appId: com.wardrobe.app
 ---
 - clearState
 - launchApp
+- tapOn: Closet
 - runFlow:
     file: subflows/add-item.yaml
     env:
@@ -21,7 +22,7 @@ appId: com.wardrobe.app
       NAME: Brown boots
       CATEGORY: Shoes
       COLOR: brown
-- tapOn: Suggest outfit
+- tapOn: Today
 # Location permission may be asked once. Weather is optional, so the outfit works either way.
 - runFlow:
     when:
@@ -33,10 +34,9 @@ appId: com.wardrobe.app
       visible: Deny
     commands:
       - tapOn: Deny
-- tapOn: Suggest outfit
-- assertVisible: Suggested outfit
-- tapOn: Log as worn today
+- tapOn: 'Outfit: .*'
+- tapOn: Wear today
 - assertVisible: Logged as worn today.
-- back
+- tapOn: Outfits
 - tapOn: History
 - assertVisible: Worn.*

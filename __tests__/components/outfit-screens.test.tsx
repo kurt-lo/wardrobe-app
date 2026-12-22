@@ -1,11 +1,13 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { FavoritesList } from '@/components/favorites-list';
-import { OutfitSuggestion } from '@/components/outfit-suggestion';
 import { RatingHistoryList } from '@/components/rating-history-list';
+import { LIGHT_PALETTE } from '@/domain/theme';
 
 import { renderWithApp } from '../helpers/render-app';
 import { createTestApp, type TestAppOptions } from '../helpers/test-app';
+import { openOutfit, TodayFlow } from '../helpers/today-flow';
 
 async function appWithCloset(options: TestAppOptions = {}, spareTop = true) {
   const app = await createTestApp(undefined, options);
@@ -22,33 +24,29 @@ async function appWithCloset(options: TestAppOptions = {}, spareTop = true) {
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
 describe('Outfit actions (screen)', () => {
-  it('asks for an outfit and shows its items, saying weather rules were skipped without weather', async () => {
-    await renderWithApp(<OutfitSuggestion />, await appWithCloset());
+  it('Open an outfit: shows every item by name with its actions', async () => {
+    await renderWithApp(<TodayFlow />, await appWithCloset());
 
-    expect(screen.queryByLabelText('Suggested outfit')).toBeNull();
-    await press('Suggest outfit');
+    await openOutfit();
 
     expect(screen.getByLabelText('Suggested outfit')).toBeTruthy();
     expect(screen.getByText('Blue tee · Top · blue')).toBeTruthy();
     expect(screen.getByText('Black jeans · Bottom · black')).toBeTruthy();
     expect(screen.getByText('Brown boots · Shoes · brown')).toBeTruthy();
-    expect(screen.getByText('Weather is unavailable, so weather rules were skipped.')).toBeTruthy();
   });
 
   it('shows the weather that was used instead of saying it was skipped', async () => {
     const app = await appWithCloset({ weather: { temperatureC: 18, rainProbability: 0 } });
-    await renderWithApp(<OutfitSuggestion />, app);
+    await renderWithApp(<TodayFlow />, app);
 
-    await press('Suggest outfit');
-
-    expect(screen.getByText('Weather: 18 °C · 0% rain')).toBeTruthy();
+    expect(await screen.findByText('Weather: 18 °C · 0% rain')).toBeTruthy();
     expect(screen.queryByText(/weather rules were skipped/)).toBeNull();
   });
 
   it('Save favorite: tapping Save to favorites confirms and adds it to favorites', async () => {
     const app = await appWithCloset();
-    await renderWithApp(<OutfitSuggestion />, app);
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, app);
+    await openOutfit();
 
     await press('Save to favorites');
 
@@ -56,12 +54,12 @@ describe('Outfit actions (screen)', () => {
     expect(app.feedback.getState().favorites).toHaveLength(1);
   });
 
-  it('Log as worn: tapping Log as worn today confirms and records the rating', async () => {
+  it('Log as worn: tapping Wear today confirms and records the rating', async () => {
     const app = await appWithCloset();
-    await renderWithApp(<OutfitSuggestion />, app);
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, app);
+    await openOutfit();
 
-    await press('Log as worn today');
+    await press('Wear today');
 
     expect(screen.getByText('Logged as worn today.')).toBeTruthy();
     expect(app.feedback.getState().ratings[0]).toMatchObject({
@@ -72,12 +70,13 @@ describe('Outfit actions (screen)', () => {
 
   it('Reject: tapping Reject shows a different outfit', async () => {
     const app = await appWithCloset();
-    await renderWithApp(<OutfitSuggestion />, app);
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, app);
+    await openOutfit();
     expect(screen.getByText('Blue tee · Top · blue')).toBeTruthy();
 
     await press('Reject');
 
+    await openOutfit();
     expect(screen.queryByText('Blue tee · Top · blue')).toBeNull();
     expect(screen.getByText('Grey tee · Top · gray')).toBeTruthy();
     expect(app.feedback.getState().ratings[0].value).toBe('disliked');
@@ -85,10 +84,11 @@ describe('Outfit actions (screen)', () => {
 
   it('marks an outfit that includes something worn recently', async () => {
     const app = await appWithCloset({}, false);
-    await renderWithApp(<OutfitSuggestion />, app);
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, app);
+    await openOutfit();
 
-    await press('Log as worn today');
+    await press('Wear today');
+    await openOutfit();
 
     expect(screen.getByText('Includes something you wore recently.')).toBeTruthy();
   });
@@ -102,17 +102,15 @@ describe('Outfit actions (screen)', () => {
       color: 'black',
     });
     await app.closet.getState().load();
-    await renderWithApp(<OutfitSuggestion />, app);
+    await renderWithApp(<TodayFlow />, app);
 
-    await press('Suggest outfit');
-
-    expect(screen.getByText('No shoes are available.')).toBeTruthy();
+    expect(await screen.findByText('No shoes are available.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
   });
 
   it('chooses an occasion and clears it by choosing it again', async () => {
     const app = await appWithCloset();
-    await renderWithApp(<OutfitSuggestion />, app);
+    await renderWithApp(<TodayFlow />, app);
 
     await press('Work');
     expect(app.feedback.getState().occasion).toBe('work');
@@ -121,10 +119,28 @@ describe('Outfit actions (screen)', () => {
     await press('Work');
     expect(app.feedback.getState().occasion).toBeNull();
   });
+});
 
-  it('shows a hint before the first request', async () => {
-    await renderWithApp(<OutfitSuggestion />, await appWithCloset());
-    expect(screen.getByText(/Choose an occasion if you like/)).toBeTruthy();
+describe('One main action (outfit)', () => {
+  /** Buttons filled with the accent color, leaving out the occasion chips, which are choices. */
+  const filledActions = () =>
+    screen
+      .getAllByRole('button')
+      .filter(
+        (node) =>
+          (StyleSheet.flatten(node.props.style) as { backgroundColor?: string }).backgroundColor ===
+            LIGHT_PALETTE.accent && node.props.accessibilityState?.selected === undefined,
+      )
+      .map((node) => node.props.accessibilityLabel);
+
+  it('Main action with a suggestion: Wear today is the only one, and the others stay', async () => {
+    await renderWithApp(<TodayFlow />, await appWithCloset());
+    await openOutfit();
+
+    expect(filledActions()).toEqual(['Wear today']);
+    for (const name of ['Save to favorites', 'Reject']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
   });
 });
 

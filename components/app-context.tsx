@@ -6,6 +6,7 @@ import type { NetworkStatus } from '@/services/expo-ai-platform';
 import type { AiService } from '@/services/ai-service';
 import type { PhotoService } from '@/services/photo-service';
 import type { AiState } from '@/state/ai-store';
+import type { AppearanceState } from '@/state/appearance-store';
 import type { ClosetState } from '@/state/closet-store';
 import type { ExportState } from '@/state/export-store';
 import type { FeedbackState } from '@/state/feedback-store';
@@ -15,6 +16,7 @@ export interface AppServices {
   /** AI settings: whether a key is stored and the daily cap. */
   ai: StoreApi<AiState>;
   aiService: AiService;
+  appearance: StoreApi<AppearanceState>;
   network: NetworkStatus;
   closet: StoreApi<ClosetState>;
   exporter: StoreApi<ExportState>;
@@ -55,6 +57,10 @@ export function useFeedbackStore<T>(selector: (state: FeedbackState) => T): T {
 
 export function useAiStore<T>(selector: (state: AiState) => T): T {
   return useStore(useServices().ai, selector);
+}
+
+export function useAppearanceStore<T>(selector: (state: AppearanceState) => T): T {
+  return useStore(useServices().appearance, selector);
 }
 
 export function useAiService(): AiService {

@@ -84,6 +84,7 @@ export function CitySearch({ onChosen }: CitySearchProps) {
               key={`${city.latitude},${city.longitude},${city.name}`}
               label={`Use ${formatCity(city)}`}
               onPress={() => choose(city)}
+              variant="secondary"
             />
           ))
         : null}

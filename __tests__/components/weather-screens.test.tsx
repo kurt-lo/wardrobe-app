@@ -1,12 +1,12 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { CitySearch } from '@/components/city-search';
-import { OutfitSuggestion } from '@/components/outfit-suggestion';
 import { WeatherSettings } from '@/components/weather-settings';
 
 import { BERLIN, MILD, PARIS } from '../helpers/fake-weather';
 import { renderWithApp } from '../helpers/render-app';
 import { createTestApp, type TestAppOptions } from '../helpers/test-app';
+import { outfitCards, TodayFlow } from '../helpers/today-flow';
 
 async function appWithCloset(options: TestAppOptions = {}) {
   const app = await createTestApp(undefined, options);
@@ -27,10 +27,8 @@ const search = async (text: string) => {
 
 describe('Weather status on the outfit screen', () => {
   it('Location granted: shows the weather used for the suggestion', async () => {
-    await renderWithApp(<OutfitSuggestion />, await appWithCloset({ weather: MILD }));
-    expect(screen.queryByText(/^Weather/)).toBeNull();
-
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, await appWithCloset({ weather: MILD }));
+    await press('Refresh outfits');
 
     expect(screen.getByText('Weather: 14 °C · 20% rain')).toBeTruthy();
     expect(screen.queryByLabelText('Search for a city')).toBeNull();
@@ -38,23 +36,23 @@ describe('Weather status on the outfit screen', () => {
 
   it('Location denied: asks the user to enter a city, and the outfit is still suggested', async () => {
     await renderWithApp(
-      <OutfitSuggestion />,
+      <TodayFlow />,
       await appWithCloset({ weather: MILD, locationGranted: false }),
     );
 
-    await press('Suggest outfit');
+    await press('Refresh outfits');
 
     expect(
       screen.getByText('Weather needs a location. Search for your city to use its weather.'),
     ).toBeTruthy();
     expect(screen.getByLabelText('Search for a city')).toBeTruthy();
-    expect(screen.getByLabelText('Suggested outfit')).toBeTruthy();
+    expect(outfitCards()).toHaveLength(1);
   });
 
   it('Location denied: choosing a city suggests again with the weather for that city', async () => {
     const app = await appWithCloset({ weather: MILD, locationGranted: false });
-    await renderWithApp(<OutfitSuggestion />, app);
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, app);
+    await press('Refresh outfits');
 
     await search('Ber');
     await press('Use Berlin, Germany');
@@ -70,12 +68,12 @@ describe('Weather status on the outfit screen', () => {
 
   it('Recent cache: offline with 2 hour old weather, the saved weather and its age are shown', async () => {
     const app = await appWithCloset({ weather: MILD });
-    await renderWithApp(<OutfitSuggestion />, app);
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, app);
+    await press('Refresh outfits');
 
     app.weatherClient.online = false;
     app.clock.now = new Date(app.clock.now.getTime() + 2 * 3_600_000);
-    await press('Suggest outfit');
+    await press('Refresh outfits');
 
     expect(
       screen.getByText(
@@ -86,22 +84,22 @@ describe('Weather status on the outfit screen', () => {
 
   it('Stale cache: offline with 10 hour old weather, the user is told weather is unavailable', async () => {
     const app = await appWithCloset({ weather: MILD });
-    await renderWithApp(<OutfitSuggestion />, app);
-    await press('Suggest outfit');
+    await renderWithApp(<TodayFlow />, app);
+    await press('Refresh outfits');
 
     app.weatherClient.online = false;
     app.clock.now = new Date(app.clock.now.getTime() + 10 * 3_600_000);
-    await press('Suggest outfit');
+    await press('Refresh outfits');
 
     expect(screen.getByText('Weather is unavailable, so weather rules were skipped.')).toBeTruthy();
     expect(screen.queryByText(/saved weather/)).toBeNull();
-    expect(screen.getByLabelText('Suggested outfit')).toBeTruthy();
+    expect(outfitCards()).toHaveLength(1);
   });
 
   it('Offline with no saved weather: tells the user weather is unavailable', async () => {
-    await renderWithApp(<OutfitSuggestion />, await appWithCloset());
+    await renderWithApp(<TodayFlow />, await appWithCloset());
 
-    await press('Suggest outfit');
+    await press('Refresh outfits');
 
     expect(screen.getByText('Weather is unavailable, so weather rules were skipped.')).toBeTruthy();
   });

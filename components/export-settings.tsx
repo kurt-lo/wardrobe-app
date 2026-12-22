@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { ActionButton } from './action-button';
 import { useExportStore } from './app-context';
+import { SettingsSection } from './settings-section';
 import { Text } from './themed';
 
 export const EXPORT_NOTE =
@@ -15,10 +16,7 @@ export function ExportSettings() {
   const exporting = status === 'exporting';
 
   return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        Export your data
-      </Text>
+    <SettingsSection title="Export your data">
       <Text>{EXPORT_NOTE}</Text>
       <ActionButton
         label={exporting ? 'Exporting...' : 'Export'}
@@ -30,12 +28,10 @@ export function ExportSettings() {
           {message}
         </Text>
       ) : null}
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { padding: 16 },
-  heading: { fontSize: 18, fontWeight: '700', marginBottom: 8 },
   note: { marginTop: 8, fontStyle: 'italic' },
 });
