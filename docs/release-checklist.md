@@ -46,3 +46,13 @@ Run before every release build goes to the stores. Record results in `docs/perfo
 
 - [ ] With AI on, the first photo analysis shows the third-party notice before anything is sent.
 - [ ] An export opened on a computer contains no AI key.
+
+## Open checks from the glass redesign
+
+Not done when the change was archived on 2026-12-22.
+
+- [ ] Run the Maestro flows (`add-item`, `suggest-and-rate-outfit` and `export`) against an installed
+      build, and record any that could not be run.
+- [ ] TalkBack on the Android phone reaches every tab and button. Record it in `docs/performance.md`.
+- [ ] Compare scrolling 1000 items with the layout before the redesign, measured in one session. The
+      new layout alone was measured with no janky frames.

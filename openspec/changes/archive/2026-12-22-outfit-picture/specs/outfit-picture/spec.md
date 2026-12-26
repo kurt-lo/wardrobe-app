@@ -1,3 +1,7 @@
+## Purpose
+
+Defines how an outfit is shown as one combined picture made from the owner's own clothing photos, and what appears when a photo is missing.
+
 ## ADDED Requirements
 
 ### Requirement: Outfit shown as one picture
