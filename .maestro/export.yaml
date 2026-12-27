@@ -11,9 +11,18 @@ appId: com.wardrobe.app
       CATEGORY: Top
       COLOR: blue
 - tapOn: Settings
-- assertVisible: Export your data
-- assertNotVisible: .*[Ii]mport.*
+# Export is the last section, below the fold.
 - scrollUntilVisible:
     element: Export
+- assertVisible: Export your data
+- assertNotVisible: .*[Ii]mport.*
 - tapOn: Export
-- assertVisible: Export ready with 0 photos.
+# The message shows once the share sheet is closed. Closing it is only covered on Android.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: wardrobe-export-.*\.zip
+      - back
+- scrollUntilVisible:
+    element: Export ready with 0 photos.

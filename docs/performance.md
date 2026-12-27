@@ -123,6 +123,21 @@ The blur costs about 6 ms a frame but caused no janky frames, so Android keeps i
 apply at once and stay on Settings, and nothing is clipped at 200% text. Not done: the comparison with
 the previous layout, and TalkBack.
 
+## Maestro flows on the Android emulator
+
+Run on 2026-12-27 with Maestro 2.14.0 on the Android Studio emulator (Medium Phone, API 37), against an
+installed release build (x86_64, signed with the debug key). This checks that the flows work, not speed.
+
+| Flow                      | Result | Time     |
+| ------------------------- | ------ | -------- |
+| `add-item`                | Pass   | 38 s     |
+| `export`                  | Pass   | 46 s     |
+| `suggest-and-rate-outfit` | Pass   | 1 m 45 s |
+
+The first run failed because of the flows, not the app: the keyboard covered the Color field, Export
+was below the fold in Settings, and the share sheet hid the export message. The flows now handle all
+three. Not done: iOS, where `export` still needs a step that closes the share sheet.
+
 ## Automated checks
 
 These run in CI and are not a substitute for the device checks above:
