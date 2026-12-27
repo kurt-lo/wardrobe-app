@@ -146,7 +146,8 @@ installed release build (x86_64, signed with the debug key). This checks that th
 
 The first run failed because of the flows, not the app: the keyboard covered the Color field, Export
 was below the fold in Settings, and the share sheet hid the export message. The flows now handle all
-three. Not done: iOS, where `export` still needs a step that closes the share sheet.
+three. A later run failed because the emulator's real weather was 10 °C and the flow adds no outerwear,
+so `suggest-and-rate-outfit` now declines the location and runs without weather. Not done: iOS, where `export` still needs a step that closes the share sheet.
 
 ## Automated checks
 

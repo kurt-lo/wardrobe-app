@@ -2,7 +2,11 @@
 appId: com.wardrobe.app
 ---
 - clearState
-- launchApp
+# Without a location there is no weather, so the real weather cannot decide whether these items make an
+# outfit (a cold day needs outerwear).
+- launchApp:
+    permissions:
+      location: deny
 - tapOn: Closet
 - runFlow:
     file: subflows/add-item.yaml
@@ -23,17 +27,12 @@ appId: com.wardrobe.app
       CATEGORY: Shoes
       COLOR: brown
 - tapOn: Today
-# Location permission may be asked once. Weather is optional, so the outfit works either way.
+# Today may still ask for the location.
 - runFlow:
     when:
-      visible: Don't Allow
+      visible: Don.t [Aa]llow
     commands:
-      - tapOn: Don't Allow
-- runFlow:
-    when:
-      visible: Deny
-    commands:
-      - tapOn: Deny
+      - tapOn: Don.t [Aa]llow
 - tapOn: 'Outfit: .*'
 - tapOn: Wear today
 - assertVisible: Logged as worn today.
