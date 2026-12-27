@@ -5,6 +5,8 @@ appId: com.wardrobe.app
 - tapOn:
     id: field-name
 - inputText: ${NAME}
+# The keyboard covers the Color field, so close it before tapping further down.
+- hideKeyboard
 - tapOn: ${CATEGORY}
 - tapOn:
     id: field-color

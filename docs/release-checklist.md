@@ -51,8 +51,10 @@ Run before every release build goes to the stores. Record results in `docs/perfo
 
 Not done when the change was archived on 2026-12-22.
 
-- [ ] Run the Maestro flows (`add-item`, `suggest-and-rate-outfit` and `export`) against an installed
-      build, and record any that could not be run.
+- [x] Run the Maestro flows (`add-item`, `suggest-and-rate-outfit` and `export`) against an installed
+      Android build. All passed on the emulator on 2026-12-27; see `docs/performance.md`.
+- [ ] Run the Maestro flows on an iOS simulator (needs a Mac). `export` needs a step that closes the
+      share sheet there.
 - [ ] TalkBack on the Android phone reaches every tab and button. Record it in `docs/performance.md`.
 - [ ] Compare scrolling 1000 items with the layout before the redesign, measured in one session. The
       new layout alone was measured with no janky frames.
