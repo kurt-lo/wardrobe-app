@@ -1,15 +1,15 @@
 # Performance measurements
 
 Targets come from the `app-quality` spec. Each result is recorded here by the person who ran the
-check on the reference device. Nothing below has been measured yet.
+check on the reference device. Both targets were met on Android on 2026-12-27; iOS is not measured.
 
 ## Reference device
 
-| Field        | Value                                   |
-| ------------ | --------------------------------------- |
-| Device model | _not chosen yet_                        |
-| OS version   |                                         |
-| Build        | Release build (not a development build) |
+| Field        | Value                                                                   |
+| ------------ | ----------------------------------------------------------------------- |
+| Device model | Infinix X6885 (Infinix HOT 60 Pro)                                      |
+| OS version   | Android 16                                                              |
+| Build        | Release build (not a development build), arm64, signed with a debug key |
 
 ## Cold start: closet interactive within 2 s with 500 items
 
@@ -17,17 +17,27 @@ How to measure: install a release build, seed 500 items (see the release checkli
 app, launch it, and time from the tap on the icon until the closet list responds to a scroll or tap.
 Record the median of 5 launches.
 
-| Date           | App version | Launches (s) | Median (s) | Result |
-| -------------- | ----------- | ------------ | ---------- | ------ |
-| _not measured_ |             |              |            |        |
+| Date       | App version | Launches (s)                 | Median (s) | Result |
+| ---------- | ----------- | ---------------------------- | ---------- | ------ |
+| 2026-12-27 | 1.0.0       | 0.99, 0.88, 1.12, 0.87, 0.92 | 0.92       | Pass   |
+
+Measured with adb instead of by hand: from the launch command until the closet's first items were drawn
+(`PERF closet_ready` in the log), so it includes Android's own startup. The app was opened straight on
+the closet with `wardrobe://closet`. A normal launch, which opens Today, had its data loaded after a
+median of 0.65 s; the time until Today shows outfits was not measured.
 
 ## Scrolling: at least 55 fps with 1000 items
 
 How to measure: see the release checklist. Record the lowest of 3 passes.
 
-| Date           | App version | Frame rate (fps) | Thumbnails used | Result |
-| -------------- | ----------- | ---------------- | --------------- | ------ |
-| _not measured_ |             |                  |                 |        |
+| Date       | App version | Frame rate (fps)   | Thumbnails used  | Result |
+| ---------- | ----------- | ------------------ | ---------------- | ------ |
+| 2026-12-27 | 1.0.0       | 85.7 (median 89.9) | Yes, test images | Pass   |
+
+Three passes of 36 fast swipes down to item 1000 and 36 back up, with the screen at 90 Hz. 85.7 is the
+slowest single swipe. `dumpsys gfxinfo` counted 0 janky frames in about 27,400, and the longest gap
+between frames was 33 ms. The way up ended near item 56, not at the very top. The thumbnails are small
+generated images, not real photos, and frame times do not show work on the JavaScript thread.
 
 ## Indicative run in Expo Go (not the release check)
 
@@ -35,8 +45,8 @@ Run on 2026-12-20 on an Infinix X6885 (Infinix HOT 60 Pro), Android 16, with the
 Expo Go from the development server, not a release build. It used 1000 generated items with JPEG
 thumbnails, started with `EXPO_PUBLIC_PERF_SEED=1000` (its own `wardrobe-perf.db`, so the real
 closet is untouched). A development build is slower than a release build, so these numbers are a
-rough guide and do **not** satisfy the targets above. Tasks 9.3 and 9.4 stay open until the
-release-build checks are recorded.
+rough guide and do **not** count towards the targets above. The release-build results are in the
+sections above.
 
 | Check                                           | Result                                                 |
 | ----------------------------------------------- | ------------------------------------------------------ |
@@ -136,7 +146,8 @@ installed release build (x86_64, signed with the debug key). This checks that th
 
 The first run failed because of the flows, not the app: the keyboard covered the Color field, Export
 was below the fold in Settings, and the share sheet hid the export message. The flows now handle all
-three. Not done: iOS, where `export` still needs a step that closes the share sheet.
+three. A later run failed because the emulator's real weather was 10 °C and the flow adds no outerwear,
+so `suggest-and-rate-outfit` now declines the location and runs without weather. Not done: iOS, where `export` still needs a step that closes the share sheet.
 
 ## Automated checks
 

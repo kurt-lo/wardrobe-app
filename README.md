@@ -83,6 +83,7 @@ Strict TypeScript, Expo Router, `expo-sqlite`, Zustand and `expo-secure-store`.
 | `app/`        | Screens (Expo Router).                                                       |
 | `components/` | UI building blocks.                                                          |
 | `.maestro/`   | End-to-end flows.                                                            |
+| `plugins/`    | Expo config plugins that adjust the generated native projects.               |
 | `docs/`       | Performance measurements and the release checklist.                          |
 
 Dependencies point inward only: UI to services and data to domain. `domain/` never imports from

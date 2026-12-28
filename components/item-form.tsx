@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   CATEGORIES,
@@ -15,13 +15,13 @@ import { ActionButton } from './action-button';
 import { ChipGroup } from './choice-chips';
 import { PhotoField } from './photo-field';
 import { TextField } from './text-field';
-import { SPACING } from './theme';
+import { SPACING, useReducedMotion } from './theme';
 
 interface ItemFormProps {
   values: ItemFormValues;
   onChange: (patch: Partial<ItemFormValues>) => void;
   onSubmit: () => void;
-  /** Required fields to flag, from a failed save. */
+  /** Required fields to flag, in form order. Each failed save passes a new array. */
   missing: readonly RequiredField[];
   photoMessage: string | null;
   onTakePhoto: () => void;
@@ -30,6 +30,24 @@ interface ItemFormProps {
   submitLabel: string;
   /** Extra actions for the photo, shown under it. */
   photoActions?: ReactNode;
+}
+
+interface RequiredFieldAreaProps {
+  field: RequiredField;
+  onTop: (field: RequiredField, top: number) => void;
+  children: ReactNode;
+}
+
+/** Reports where a required field sits in the form, so a failed save can scroll to it. */
+function RequiredFieldArea({ field, onTop, children }: RequiredFieldAreaProps) {
+  return (
+    <View
+      testID={`required-${field}`}
+      onLayout={(event) => onTop(field, event.nativeEvent.layout.y)}
+    >
+      {children}
+    </View>
+  );
 }
 
 export function ItemForm({
@@ -44,8 +62,27 @@ export function ItemForm({
   submitLabel,
   photoActions,
 }: ItemFormProps) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const fieldTops = useRef<Partial<Record<RequiredField, number>>>({});
+  const reducedMotion = useReducedMotion();
+
+  // The save button is far below the required fields, so a failed save would otherwise look like
+  // nothing happened.
+  useEffect(() => {
+    if (missing.length === 0) return;
+    scroll.current?.scrollTo({ y: fieldTops.current[missing[0]] ?? 0, animated: !reducedMotion });
+  }, [missing, reducedMotion]);
+
+  const rememberTop = (field: RequiredField, top: number) => {
+    fieldTops.current[field] = top;
+  };
+
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      ref={scroll}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       <PhotoField
         thumbnailPath={values.thumbnailPath}
         onTake={onTakePhoto}
@@ -55,28 +92,34 @@ export function ItemForm({
       />
       {photoActions}
 
-      <TextField
-        label="Name"
-        value={values.name}
-        onChangeText={(name) => onChange({ name })}
-        error={missing.includes('name') ? 'Name is required' : undefined}
-      />
+      <RequiredFieldArea field="name" onTop={rememberTop}>
+        <TextField
+          label="Name"
+          value={values.name}
+          onChangeText={(name) => onChange({ name })}
+          error={missing.includes('name') ? 'Name is required' : undefined}
+        />
+      </RequiredFieldArea>
 
-      <ChipGroup
-        label="Category"
-        options={CATEGORIES}
-        selected={values.category ? [values.category] : []}
-        onToggle={(category) => onChange({ category })}
-        error={missing.includes('category') ? 'Category is required' : undefined}
-      />
+      <RequiredFieldArea field="category" onTop={rememberTop}>
+        <ChipGroup
+          label="Category"
+          options={CATEGORIES}
+          selected={values.category ? [values.category] : []}
+          onToggle={(category) => onChange({ category })}
+          error={missing.includes('category') ? 'Category is required' : undefined}
+        />
+      </RequiredFieldArea>
 
-      <TextField
-        label="Color"
-        value={values.color}
-        onChangeText={(color) => onChange({ color })}
-        autoCapitalize="none"
-        error={missing.includes('color') ? 'Color is required' : undefined}
-      />
+      <RequiredFieldArea field="color" onTop={rememberTop}>
+        <TextField
+          label="Color"
+          value={values.color}
+          onChangeText={(color) => onChange({ color })}
+          autoCapitalize="none"
+          error={missing.includes('color') ? 'Color is required' : undefined}
+        />
+      </RequiredFieldArea>
       <ChipGroup
         label="Common colors"
         options={COMMON_COLORS}

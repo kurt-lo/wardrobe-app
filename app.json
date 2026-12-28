@@ -38,7 +38,8 @@
       ],
       "expo-secure-store",
       "expo-sharing",
-      "expo-font"
+      "expo-font",
+      "./plugins/with-windows-object-path-limit"
     ],
     "experiments": {
       "typedRoutes": true

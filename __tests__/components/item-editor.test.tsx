@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 
 import { CAMERA_DENIED_MESSAGE, ItemEditor } from '@/components/item-editor';
 import { EMPTY_ITEM_FORM } from '@/domain/item-form';
@@ -60,6 +60,34 @@ describe('Item attributes (item form)', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Color'), 'white');
     expect(screen.queryByText('Color is required')).toBeNull();
+  });
+
+  it('Missing required field: a failed save scrolls to the first missing field, every time', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    scrollTo.mockClear();
+    await renderApp(<ItemEditor onDone={jest.fn()} />);
+    for (const [field, y] of [
+      ['name', 400],
+      ['category', 500],
+      ['color', 600],
+    ] as const) {
+      await fireEvent(screen.getByTestId(`required-${field}`), 'layout', {
+        nativeEvent: { layout: { x: 0, y, width: 300, height: 90 } },
+      });
+    }
+
+    await press('Save item');
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 400 }));
+
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Tee');
+    await press('Top');
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+
+    await press('Save item');
+    await press('Save item');
+    expect(scrollTo).toHaveBeenCalledTimes(3);
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 600 }));
+    scrollTo.mockRestore();
   });
 
   it('Optional fields blank: the item is stored with those fields empty', async () => {
